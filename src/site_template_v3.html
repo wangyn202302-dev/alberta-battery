@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="site_modules/live.css">
 <link rel="stylesheet" href="site_modules/mathnotes.css">
 <link rel="stylesheet" href="site_modules/tomorrow.css">
+<link rel="stylesheet" href="site_modules/oilgas.css">
 <link rel="stylesheet" href="site_modules/markets.css">
 <link rel="stylesheet" href="site_modules/mathlab.css">
 <style>
@@ -112,6 +113,12 @@ header.site .wrap { height: 100%; display: flex; align-items: center; gap: 18px;
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-family: var(--head-font);
   font-weight: 700; font-size: 17px; letter-spacing: -0.01em; white-space: nowrap; }
 .brand svg { flex: none; }
+/* commodity switch in the header: Power | Oil & gas */
+.comm-sw { display: inline-flex; gap: 2px; margin-left: 14px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+.comm-sw a { font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; color: rgba(255,255,255,.72); text-decoration: none; white-space: nowrap; }
+.comm-sw a:hover { color: #fff; }
+.comm-sw a.on { background: #f5b528; color: #0a1324; }
+@media (max-width: 560px) { .comm-sw { margin-left: 6px; } .comm-sw a { padding: 5px 9px; font-size: 12px; } .brand span { display: none; } }
 .spacer { flex: 1; }
 .pill-btn { font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; border-radius: 99px; padding: 6px 14px;
   border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: #fff; display: inline-flex; align-items: center; gap: 7px;
@@ -478,6 +485,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg>
       <span data-i18n="brand"></span>
     </a>
+    <nav class="comm-sw" aria-label="Commodity"><a class="cs-pw" href="index.html" data-i18n="cs_power"></a><a class="cs-og" href="oilgas.html" data-i18n="cs_og"></a></nav>
     <span class="spacer"></span>
     <button id="langBtn" class="pill-btn lang-pill" type="button" aria-label="Switch language"></button>
   </div>
@@ -488,6 +496,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
   <p class="dr-hint" data-i18n="menu_hint"></p>
   <nav class="dr-nav" aria-label="Sections">
     <a href="#tomorrow" style="--i:0"><span class="n">★</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><span class="tx"><b data-i18n="nav_tm"></b><small data-i18n="dn_tm"></small></span></a>
+    <a href="#oilgas" style="--i:0"><span class="n">◆</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 002.5 2.5"/></svg></span><span class="tx"><b data-i18n="nav_og"></b><small data-i18n="dn_og"></small></span></a>
     <a href="#problem" style="--i:0"><span class="n">01</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="16" height="11" rx="2.5"/><path d="M21 10.5v4"/><path d="M11.5 9l-2.5 3.5h3l-1 3"/></svg></span><span class="tx"><b data-i18n="nav1"></b><small data-i18n="dn1"></small></span></a>
     <a href="#story" style="--i:1"><span class="n">02</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span class="tx"><b data-i18n="nav_story"></b><small data-i18n="dn2"></small></span></a>
     <a href="#data" style="--i:2"><span class="n">03</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span><span class="tx"><b data-i18n="nav2"></b><small data-i18n="dn3"></small></span></a>
@@ -537,6 +546,13 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
   <h2 data-i18n="h_tm"></h2>
   <div class="prose" data-i18n="tm_p"></div></div>
   <div id="tomorrowMod"></div>
+</div></section>
+<!-- 0b oil & gas -->
+<section id="oilgas"><div class="wrap">
+  <div class="reveal"><span class="tag"><span class="ic">◆</span><span class="no">AB</span><span data-i18n="nav_og"></span></span>
+  <h2 data-i18n="h_og"></h2>
+  <div class="prose" data-i18n="og_p"></div></div>
+  <div id="oilgasMod"></div>
 </div></section>
 <!-- 1 -->
 <section id="problem"><div class="wrap">
@@ -719,6 +735,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 <script src="site_modules/live.js"></script>
 <script src="site_modules/mathnotes.js"></script>
 <script src="site_modules/tomorrow.js"></script>
+<script src="site_modules/oilgas.js"></script>
 <script src="site_modules/markets.js"></script>
 <script src="site_modules/mathlab.js"></script>
 <script>
@@ -734,10 +751,13 @@ zh: {
   why4_t: "把预测变成决定", why4_p: "预测之外，还算一块电网电池按它充放电能赚多少、离“事先知道全天电价”的上限差多少，以及电池该做多大。",
   hp_t: "从哪里开始看", hp_s: "每张卡片是一个独立页面。想先看个大概，从“问题”开始；想直接动手，去“数学实验室”或“设计电池”。",
   nav1: "问题", nav_story: "一天的故事", nav2: "数据", nav_sizer: "设计电池", nav3: "历程", nav4: "关键因素", nav5: "实盘测试", nav6: "方法与诚实",
-  menu: "菜单", close: "关闭", top: "回到顶部", menu_title: "目录", menu_hint: "十个部分：每一节末尾都有“背后的数学”，后面是北美市场和数学实验室。",
+  menu: "菜单", close: "关闭", top: "回到顶部", menu_title: "目录", menu_hint: "电力和油气两大块：每一节末尾都有“数学证明”，最后是北美市场和数学实验室。",
   dn1: "电池怎么赚钱，以及每天的线性规划", dn2: "跟着 8 月 26 日滚动看一遍", dn3: "任选一天：电价、预测、调度",
   dn4: "拖滑块换一块电池", dn5: "八个阶段，离上限有多近", dn6: "天气、尖峰日和诊断",
   dn7: "每天提前冻结、第二天结算", dn8: "不看未来、留出期和区间", dn9: "七个实验：拖参数，看推导实时变",
+  cs_power: "电力", cs_og: "油气",
+  nav_og: "阿尔伯塔油气", dn_og: "原油和天然气：明天的区间，本月的阿尔伯塔价格",
+  h_og: "阿尔伯塔的油和气", og_p: "阿尔伯塔最主要的大宗商品是原油和天然气。这一页分两层：第一层每天给出美国基准价（WTI 原油、Henry Hub 天然气）下一个交易日的 80% 区间，提前冻结、事后打分；第二层用这些每日价格，估算阿尔伯塔本地价格（WCS 重油、本省气价）在官方数据公布前大概是多少。",
   nav_tm: "明日电价", dn_tm: "每天晚上更新：明天几点便宜、几点贵", h_tm: "明天阿尔伯塔的电价", tm_p: "每天晚上用最新数据和天气预报，预测明天每个小时的电力池价：哪几个小时最便宜，哪几个最贵，会不会冲出尖峰。下面还有最近两周的预测和实际对照，准不准自己看。",
   nav_mk: "北美市场", dn_mk: "同一块电池放到 11 个市场，加上油气", h_mk: "放到别的市场会怎样？北美 11 个电价 + 油气", mk_p: "同一块电池、同一个线性规划，放到安大略、魁北克、BC、德州、加州、纽约等市场，用两年的真实逐小时电价各跑一遍。再看石油和天然气价格跟阿尔伯塔电价到底有没有关系。",
   nav_lab: "数学实验室", h_lab: "数学实验室：自己动手推一遍", lab_p: "网站里用到的每个模型都拆开在这里：公式、代入你选的数字的推导，以及一张能拖能点的图。数据都是阿尔伯塔的真实电价。",
@@ -881,10 +901,13 @@ en: {
   why4_t: "From forecast to decision", why4_p: "Beyond the forecast: what a grid battery would earn by following it, how close that gets to the perfect-foresight maximum, and how big the battery should be.",
   hp_t: "Where to start", hp_s: "Each card opens its own page. For the big picture start with “The problem”; to play, jump to the Math Lab or the battery designer.",
   nav1: "Problem", nav_story: "Story", nav2: "Data", nav_sizer: "Sizer", nav3: "Journey", nav4: "What matters", nav5: "Live test", nav6: "Methods",
-  menu: "Menu", close: "Close", top: "Back to top", menu_title: "Contents", menu_hint: "Ten sections — each ends with “the math behind it”, then North America and the Math Lab.",
+  menu: "Menu", close: "Close", top: "Back to top", menu_title: "Contents", menu_hint: "Power and oil & gas — every section ends with the math, proved step by step; then North America and the Math Lab.",
   dn1: "How a battery earns money, and the daily LP", dn2: "Scroll through 26 August, hour by hour", dn3: "Pick any day: prices, forecast, dispatch",
   dn4: "Drag sliders to try another battery", dn5: "Eight phases: how close to the bound?", dn6: "Weather, spike days and a diagnosis",
   dn7: "Frozen every night, settled next day", dn8: "No look-ahead, hold-out, intervals", dn9: "Seven experiments: drag a parameter, watch the derivation",
+  cs_power: "Power", cs_og: "Oil & gas",
+  nav_og: "Alberta oil & gas", dn_og: "Crude and gas: tomorrow's range, this month's Alberta price",
+  h_og: "Alberta oil and gas", og_p: "Oil and natural gas are Alberta's biggest commodities. This page has two layers. Layer 1 gives the U.S. benchmarks (WTI crude, Henry Hub gas) an 80% range for the next trading day, frozen in advance and scored afterwards. Layer 2 uses those daily prices to estimate Alberta's own prices (WCS heavy oil, the provincial gas price) before the official numbers come out.",
   nav_tm: "Tomorrow\u2019s price", dn_tm: "Updated nightly: cheap and expensive hours", h_tm: "Tomorrow\u2019s Alberta power price", tm_p: "Every night, with the latest data and weather forecast, we predict each hour of tomorrow\u2019s pool price: the cheapest hours, the priciest, and the chance of a spike. Below, the last two weeks of forecast vs actual, so you can judge it yourself.",
   nav_mk: "North America", dn_mk: "The same battery in 11 markets, plus oil & gas", h_mk: "What if the battery were somewhere else? 11 North American prices + oil & gas", mk_p: "The same battery and the same linear program, run on two years of real hourly prices in Ontario, Québec, BC, Texas, California, New York and more. Then: does Alberta\u2019s power price actually follow oil and gas?",
   nav_lab: "Math Lab", h_lab: "Math Lab: work it out yourself", lab_p: "Every model on this site, opened up: the formula, the derivation with your numbers plugged in, and a picture you can drag and click. All data are real Alberta pool prices.",
@@ -1683,6 +1706,8 @@ function initModules() {
     if (tm) Tomorrow.init(tm, { lang, dataUrl: "data/tomorrow.json" });
     const tz = document.getElementById("tmTeaser"); if (tz) Tomorrow.teaser(tz, { lang, href: "tomorrow.html" }); MODS.tm = !!(tm || tz); } }
   catch (e) { console.error("Tomorrow", e); }
+  try { const og = document.getElementById("oilgasMod"); if (og && window.OilGas && window.Chart) { OilGas.init(og, { lang, dataUrl: "data/oilgas.json" }); MODS.og = true; } }
+  catch (e) { console.error("OilGas", e); }
   try { if (document.getElementById("marketsMod") && window.Markets && window.Chart) { Markets.init(document.getElementById("marketsMod"), { lang, dataUrl: "data/markets.json" }); MODS.mk = true; } }
   catch (e) { console.error("Markets", e); }
   try { if (document.getElementById("mathlab") && window.MathLab && window.Chart) { MathLab.init(document.getElementById("mathlab"), { lang, dataBase: "data/" }); MODS.lab = true; } }
@@ -1695,6 +1720,7 @@ function modulesLang() {
   if (MODS.lab) MathLab.setLang(lang);
   if (MODS.mk) Markets.setLang(lang);
   if (MODS.tm) Tomorrow.setLang(lang);
+  if (MODS.og) OilGas.setLang(lang);
 }
 function modulesTheme() {
   if (MODS.sizer) Sizer.refreshTheme();
@@ -1702,6 +1728,7 @@ function modulesTheme() {
   if (MODS.lab) MathLab.refreshTheme();
   if (MODS.mk) Markets.refreshTheme();
   if (MODS.tm) Tomorrow.refreshTheme();
+  if (MODS.og) OilGas.refreshTheme();
 }
 
 // ------------------------------------------------------------------ section 6
@@ -1779,6 +1806,7 @@ function setLang(l) {
   if (window.MathNotes) MathNotes.setLang(lang);
 }
 document.getElementById("langBtn").addEventListener("click", () => setLang(lang === "zh" ? "en" : "zh"));
+{ const og = document.body.dataset.page === "oilgas"; const a = document.querySelector(og ? ".cs-og" : ".cs-pw"); if (a) { a.classList.add("on"); a.setAttribute("aria-current", "page"); } }
 applyText();
 try { if (window.MathNotes) MathNotes.mountAll(lang); } catch (e) { console.error("MathNotes", e); }
 initModules();

@@ -261,7 +261,7 @@ def monthly(days, clock):
 
 # ================================================================ v2 interactive modules
 MODULES = ("sizer", "live", "story")
-EXTRA_MODULES = ("mathnotes", "markets", "tomorrow")      # v3: "the math behind it" panels
+EXTRA_MODULES = ("mathnotes", "markets", "tomorrow", "oilgas")      # v3: "the math behind it" panels
 MOD_DIR = os.path.join(ROOT, "src", "site_modules")
 
 
@@ -290,6 +290,10 @@ def add_modules(out, paper_dir, html=""):
         import build_tomorrow_data as btd                # noqa: E402
         tm = btd.write(out, paper_dir if os.path.isabs(paper_dir) else os.path.join(ROOT, paper_dir))
         print(f"tomorrow.json: next {tm['next']['date']} ({tm['next']['source']}), track {tm['stats']['n']} days, MAE {tm['stats']['mae']}")
+    if "site_modules/oilgas.js" in html:
+        src = os.path.join(ROOT, "data", "oilgas", "site.json")
+        if os.path.exists(src):
+            shutil.copyfile(src, os.path.join(out, "data", "oilgas.json"))
     if "site_modules/markets.js" in html:
         shutil.copyfile(os.path.join(MOD_DIR, "data", "markets.json"), os.path.join(out, "data", "markets.json"))
     for f in ("sizer.json", "story.json"):
@@ -308,6 +312,7 @@ def add_modules(out, paper_dir, html=""):
 # Every page carries the same JS; sections that do not belong to a page are hidden by CSS.
 PAGES = [  # (file stem, sections shown)
     ("tomorrow", ["tomorrow"]),
+    ("oilgas", ["oilgas"]),
     ("story", ["problem", "story"]),
     ("data", ["data"]),
     ("sizer", ["sizer"]),
@@ -324,6 +329,8 @@ META = {  # page -> (title, description) — written for search engines, in Engl
               "Tomorrow's hourly Alberta (AESO) pool price forecast, updated nightly, plus an interactive study of how much a grid battery can earn: LP, MPC, stochastic programming, weather."),
     "tomorrow": ("Alberta electricity price tomorrow — hourly AESO pool price forecast | Chinook Forecast",
                  "Forecast of tomorrow's hourly Alberta pool price: cheapest and most expensive hours, chance of a price spike, and a public track record of forecast vs actual. Updated every night."),
+    "oilgas": ("Alberta oil and gas prices — WTI and Henry Hub ranges, WCS and Alberta gas estimates | Chinook Forecast",
+               "Daily 80% ranges for WTI crude and Henry Hub gas, frozen in advance and scored, plus nowcasts of Alberta's WCS heavy oil price and provincial gas price before the official monthly data."),
     "story": ("How a grid battery makes money in Alberta — one day, hour by hour",
               "Buy low, sell high: a 10 MW / 20 MWh battery in Alberta's power market, explained with a real day and a linear program."),
     "data": ("Explore any day of Alberta pool prices — forecasts and battery schedules",

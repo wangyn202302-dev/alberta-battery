@@ -16,9 +16,9 @@
   const R = String.raw;
 
   const UI = {
-    en: { kicker: "∑ The math behind it", more: "Show the full derivation", less: "Hide the derivation",
+    en: { kicker: "∑ The math, proved", more: "Show the full derivation", less: "Hide the derivation",
           eqs: (n) => n + " numbered equations" },
-    zh: { kicker: "∑ 背后的数学", more: "展开完整推导", less: "收起推导",
+    zh: { kicker: "∑ 数学证明", more: "展开完整推导", less: "收起推导",
           eqs: (n) => n + " 个编号公式" },
   };
 

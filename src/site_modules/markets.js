@@ -19,7 +19,7 @@
       fuel_t: "Oil, gas and Alberta power", fuel_s: "Monthly averages. Alberta's power price barely follows fuel: it follows how tight supply is.",
       sc_t: "Alberta daily power price vs Henry Hub gas", sc_s: "Each dot is a day. The regression line is almost flat.",
       hh: "Henry Hub US$/MMBtu", abp: "Alberta pool, daily mean C$/MWh",
-      math_t: "∑ The math behind it", notes_t: "What these numbers are — and are not",
+      math_t: "∑ The math, proved", notes_t: "What these numbers are — and are not",
       notes: [
         "<b>BC and Québec have no hourly wholesale market.</b> BC Hydro and Hydro-Québec are vertically integrated utilities with regulated rates. We show the closest traded prices: BC Hydro's node in the Western EIM (an imbalance price, checked against the Mid-C daily index, r ≈ 0.52) and the Hydro-Québec interface buses in New York and New England.",
         "<b>Ontario is partial.</b> The HOEP ended on 2025-04-30 with the market renewal; IESO's public site only keeps about 90 days of the new zonal price. The Ontario row covers only the days we could get; the NYISO border bus is a fuller proxy.",
@@ -42,7 +42,7 @@
       fuel_t: "石油、天然气和阿尔伯塔电价", fuel_s: "月平均。阿尔伯塔电价几乎不跟着燃料走，它跟的是供需有多紧。",
       sc_t: "阿尔伯塔每日电价 vs Henry Hub 天然气", sc_s: "每个点是一天。回归线几乎是平的。",
       hh: "Henry Hub 美元/MMBtu", abp: "阿尔伯塔电价日均 加元/MWh",
-      math_t: "∑ 背后的数学", notes_t: "这些数字是什么，不是什么",
+      math_t: "∑ 数学证明", notes_t: "这些数字是什么，不是什么",
       notes: [
         "<b>BC 和魁北克没有每小时的电力批发市场。</b>BC Hydro 和 Hydro-Québec 是发输配一体的省公司，电价受监管。这里放的是最接近的交易价格：BC Hydro 在西部 EIM 的节点价（是不平衡电量的边际价，和 Mid-C 日度指数的相关系数约 0.52），以及魁北克在纽约和新英格兰的接口节点价。",
         "<b>安大略的数据不全。</b>HOEP 在 2025-04-30 市场改革后停发，IESO 公开网站上新的区域电价只保留约 90 天。安大略那一行只用了能拿到的天，纽约边境节点是更完整的参考。",
