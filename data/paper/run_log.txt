@@ -1,0 +1,21 @@
+[2026-12-18 14:32:04 MT] === paper_trade daily   
+[2026-12-18 14:32:05 MT] prices: appended 216 h, 2026-12-09 .. 2026-12-17 23:00:00
+[2026-12-18 14:32:05 MT] prices: last complete day 2026-12-17; partial hours after it: 13
+[2026-12-18 14:32:05 MT] AESO forecasts: appended 216 h up to 2026-12-17 23:00:00
+[2026-12-18 14:32:12 MT] weather: 11088 rows fetched (2026-12-08 .. 2026-12-20 UTC), store up to 2026-12-20 23:00:00
+[2026-12-18 14:32:12 MT] settle: nothing new
+[2026-12-18 14:32:15 MT]   trained lgbm_old 2026-12 in 2.3s
+[2026-12-18 14:32:17 MT]   trained lgbm_weather 2026-12 in 1.8s
+[2026-12-18 14:32:17 MT]   trained spike_lr 2026-12 in 0.0s
+[2026-12-18 14:32:17 MT] history: added 10 day(s) 2026-12-09 .. 2026-12-18 (0 frozen, 10 retro)
+[2026-12-18 14:32:18 MT]   trained kappa 2026-12 in 0.3s
+[2026-12-18 14:32:18 MT] plan 2026-12-19: FROZEN  p_weather=0.022 -> D_weather; forecast mean 21.6 max 40.4; imputed D-1 hours [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]; 5s
+[2026-12-18 14:32:18 MT] daily done in 14s; failures: none
+[2026-12-18 14:32:33 MT] === paper_trade daily   
+[2026-12-18 14:32:33 MT] prices: nothing new to append
+[2026-12-18 14:32:33 MT] prices: last complete day 2026-12-17; partial hours after it: 13
+[2026-12-18 14:32:33 MT] AESO forecasts: nothing new to append
+[2026-12-18 14:32:36 MT] weather: 4032 rows fetched (2026-12-17 .. 2026-12-20 UTC), store up to 2026-12-20 23:00:00
+[2026-12-18 14:32:36 MT] settle: nothing new
+[2026-12-18 14:32:36 MT] plan 2026-12-19: already frozen, not touched
+[2026-12-18 14:32:36 MT] daily done in 3s; failures: none

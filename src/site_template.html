@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alberta Battery Dispatch — how much can a grid battery earn?</title>
+<meta name="description" content="Interactive study of battery storage arbitrage in Alberta's AESO pool market: linear programming, rolling MPC, stochastic programming, weather forecasts, and a live daily paper-trading test.">
+<meta property="og:title" content="Alberta Battery Dispatch">
+<meta property="og:description" content="How much of the perfect-foresight profit can a 10 MW / 20 MWh battery capture in Alberta? LP, MPC, stochastic programming, weather forecasts, live forward test.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#257de0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='4' y='8' width='22' height='16' rx='3' fill='none' stroke='%23257de0' stroke-width='3'/><rect x='27' y='13' width='3' height='6' rx='1' fill='%23257de0'/><path d='M16 10l-5 7h4l-1 5 5-7h-4z' fill='%23257de0'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --border: #e3e3df;
+  --text: #191919;
+  --text-2: #5f5f5b;
+  --text-3: #8a8a85;
+  --grid: #ececE8;
+  --accent: #257de0;      /* series 1: champion / 2026 */
+  --accent-soft: #9cc3f0;
+  --orange: #f47230;      /* series 2: perfect foresight */
+  --neutral: #9a9a94;     /* fixed clock / 2025 / non-weather */
+  --price: #191919;
+  --warn-bg: #fff6e6;
+  --warn-border: #f2a600;
+  --ok-bg: #eef6ff;
+  --code-bg: #f1f1ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121212;
+    --surface: #1c1c1c;
+    --border: #2e2e2e;
+    --text: #efefef;
+    --text-2: #a8a8a8;
+    --text-3: #7c7c7c;
+    --grid: #2a2a2a;
+    --accent: #338ced;
+    --accent-soft: #2b5a8f;
+    --orange: #e76624;
+    --neutral: #7d7d78;
+    --price: #efefef;
+    --warn-bg: #2b2414;
+    --warn-border: #d28e05;
+    --ok-bg: #16222f;
+    --code-bg: #262626;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans CJK SC", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); }
+nav.top {
+  position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+}
+nav.top .inner { max-width: 1040px; margin: 0 auto; padding: 8px 20px; display: flex; gap: 14px;
+  align-items: center; overflow-x: auto; white-space: nowrap; }
+nav.top a { color: var(--text-2); text-decoration: none; font-size: 14px; }
+nav.top a:hover { color: var(--text); }
+nav.top .brand { font-weight: 650; color: var(--text); margin-right: 6px; }
+nav.top .spacer { flex: 1; }
+button, .btn {
+  font: inherit; font-size: 14px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); border-radius: 8px; padding: 4px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--text-3); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+main { max-width: 1040px; margin: 0 auto; padding: 0 20px 60px; }
+header.hero { padding: 48px 0 24px; }
+header.hero h1 { font-size: clamp(26px, 4.4vw, 40px); line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.01em; }
+header.hero p.lead { font-size: 18px; color: var(--text-2); max-width: 760px; margin: 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 28px 0 8px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.kpi .v { font-size: 28px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
+.kpi .l { font-size: 13.5px; color: var(--text-2); margin-top: 4px; line-height: 1.45; }
+section { padding-top: 40px; }
+section > h2 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
+section > h2 .num { color: var(--text-3); font-weight: 500; margin-right: 8px; }
+section h3 { font-size: 17px; margin: 26px 0 6px; }
+p { margin: 10px 0; }
+.muted { color: var(--text-2); }
+.small { font-size: 13.5px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+.chart { position: relative; width: 100%; }
+.h220 { height: 220px; } .h260 { height: 260px; } .h300 { height: 300px; } .h360 { height: 360px; }
+.h560 { height: 600px; }
+.callout { border-left: 4px solid var(--warn-border); background: var(--warn-bg); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+.callout.info { border-left-color: var(--accent); background: var(--ok-bg); }
+.callout h4 { margin: 0 0 6px; font-size: 15.5px; }
+.callout ol, .callout ul { margin: 6px 0 0; padding-left: 22px; }
+.callout li { margin: 4px 0; }
+.lp { overflow-x: auto; padding: 6px 0; }
+.lp { overflow-x: auto; }
+.lp .katex-display { margin: 0.6em 0; overflow-x: auto; overflow-y: hidden; }
+dl.vars { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0 0; font-size: 14.5px; }
+dl.vars dt { color: var(--text-2); }
+dl.vars dd { margin: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
+.controls input[type=date] { font: inherit; font-size: 15px; padding: 3px 8px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.stat { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; background: var(--surface); }
+.stat .v { font-size: 19px; font-weight: 620; }
+.stat .l { font-size: 12.5px; color: var(--text-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13.5px; color: var(--text-2); margin: 4px 0 2px; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+  margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.legend span.line::before { height: 3px; vertical-align: 3px; border-radius: 2px; }
+.legend span.dash::before { height: 0; border-top: 3px dashed var(--c); background: none; vertical-align: 3px; }
+.legend span.hollow::before { background: none; border: 2px solid var(--c); width: 10px; height: 10px; }
+.badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--border); color: var(--text-2); margin-left: 6px; }
+.badge.spike { border-color: var(--orange); color: var(--orange); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-2); font-weight: 600; font-size: 13px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+details summary { cursor: pointer; color: var(--text-2); font-size: 14px; margin-top: 8px; }
+ul.plain { padding-left: 20px; } ul.plain li { margin: 6px 0; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 5px; font-size: 0.9em; }
+footer { max-width: 1040px; margin: 0 auto; padding: 24px 20px 48px; color: var(--text-3); font-size: 13px; border-top: 1px solid var(--border); }
+.err { color: #c0392b; }
+.placeholder { text-align: center; padding: 30px 12px; color: var(--text-2); }
+.placeholder .big { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<nav class="top"><div class="inner">
+  <span class="brand" data-i18n="brand"></span>
+  <a href="#problem" data-i18n="nav1"></a>
+  <a href="#data" data-i18n="nav2"></a>
+  <a href="#journey" data-i18n="nav3"></a>
+  <a href="#matters" data-i18n="nav4"></a>
+  <a href="#live" data-i18n="nav5"></a>
+  <a href="#methods" data-i18n="nav6"></a>
+  <span class="spacer"></span>
+  <button id="langBtn" type="button" aria-label="Switch language">EN</button>
+</div></nav>
+
+<main>
+<header class="hero">
+  <h1 data-i18n="title"></h1>
+  <p class="lead" data-i18n="lead"></p>
+  <div class="kpis" id="kpis"></div>
+  <p class="small muted" data-i18n="kpi_note"></p>
+</header>
+
+<!-- 1 -->
+<section id="problem">
+  <h2><span class="num">1</span><span data-i18n="s1_title"></span></h2>
+  <div data-i18n="s1_p"></div>
+  <div class="card">
+    <div class="lp" id="lpTex"></div>
+    <dl class="vars" id="lpVars"></dl>
+  </div>
+  <div data-i18n="s1_p2"></div>
+</section>
+
+<!-- 2 -->
+<section id="data">
+  <h2><span class="num">2</span><span data-i18n="s2_title"></span></h2>
+  <div data-i18n="s2_p"></div>
+  <div class="card">
+    <div class="controls">
+      <button type="button" id="prevDay" aria-label="previous day">◀</button>
+      <input type="date" id="datePick">
+      <button type="button" id="nextDay" aria-label="next day">▶</button>
+      <span class="small muted" data-i18n="quick"></span>
+      <button type="button" data-pick="top" data-i18n="pick_top"></button>
+      <button type="button" data-pick="2026-08-26" data-i18n="pick_0826"></button>
+      <button type="button" data-pick="2025-12-21" data-i18n="pick_1221"></button>
+      <button type="button" data-pick="worst" data-i18n="pick_worst"></button>
+      <button type="button" data-pick="last" data-i18n="pick_last"></button>
+      <button type="button" data-pick="random" data-i18n="pick_random"></button>
+    </div>
+    <div class="stats" id="dayStats"></div>
+    <div class="small muted" id="dayNote"></div>
+    <h3 data-i18n="c_price"></h3>
+    <div class="legend" id="lgPrice"></div>
+    <div class="chart h260"><canvas id="cPrice" role="img"></canvas></div>
+    <h3 data-i18n="c_power"></h3>
+    <div class="legend" id="lgPower"></div>
+    <div class="chart h220"><canvas id="cPower" role="img"></canvas></div>
+    <h3 data-i18n="c_soc"></h3>
+    <div class="legend" id="lgSoc"></div>
+    <div class="chart h220"><canvas id="cSoc" role="img"></canvas></div>
+    <details><summary data-i18n="tbl_show"></summary><div class="tablewrap" id="dayTable"></div></details>
+  </div>
+  <h3 data-i18n="c_month"></h3>
+  <div data-i18n="s2_month_p"></div>
+  <div class="card">
+    <div class="legend" id="lgMonth"></div>
+    <div class="chart h300"><canvas id="cMonth" role="img"></canvas></div>
+    <details><summary data-i18n="tbl_show"></summary><div class="tablewrap" id="monthTable"></div></details>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="journey">
+  <h2><span class="num">3</span><span data-i18n="s3_title"></span></h2>
+  <div data-i18n="s3_p"></div>
+  <div class="card">
+    <div class="legend" id="lgJourney"></div>
+    <div class="chart h560"><canvas id="cJourney" role="img"></canvas></div>
+    <p class="small muted" data-i18n="s3_marks"></p>
+    <details><summary data-i18n="tbl_show"></summary><div class="tablewrap" id="journeyTable"></div></details>
+  </div>
+  <div class="callout" id="lessons"></div>
+</section>
+
+<!-- 4 -->
+<section id="matters">
+  <h2><span class="num">4</span><span data-i18n="s4_title"></span></h2>
+  <h3 data-i18n="s4_fi_t"></h3>
+  <div id="s4FiP"></div>
+  <div class="card">
+    <div class="legend" id="lgFi"></div>
+    <div class="chart h360"><canvas id="cFi" role="img"></canvas></div>
+  </div>
+  <h3 data-i18n="s4_sc_t"></h3>
+  <div id="s4ScP"></div>
+  <div class="card">
+    <div class="legend" id="lgSc"></div>
+    <div class="chart h260"><canvas id="cSc" role="img"></canvas></div>
+  </div>
+  <h3 data-i18n="s4_dg_t"></h3>
+  <div data-i18n="s4_dg_p"></div>
+  <div class="card">
+    <div class="chart h260"><canvas id="cDiag" role="img"></canvas></div>
+    <p class="small muted" data-i18n="s4_dg_note"></p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="live">
+  <h2><span class="num">5</span><span data-i18n="s5_title"></span></h2>
+  <div data-i18n="s5_p"></div>
+  <div id="liveBox"></div>
+</section>
+
+<!-- 6 -->
+<section id="methods">
+  <h2><span class="num">6</span><span data-i18n="s6_title"></span></h2>
+  <div data-i18n="s6_body"></div>
+  <div class="callout info" id="checkBox"></div>
+</section>
+</main>
+
+<footer>
+  <span data-i18n="foot"></span> · <span data-i18n="built"></span> {{BUILT}} · <a href="https://github.com/wangyn202302-dev/alberta-battery">GitHub</a>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+"use strict";
+// ------------------------------------------------------------------ text
+const T = {
+zh: {
+  brand: "阿尔伯塔电池",
+  nav1: "问题", nav2: "数据", nav3: "历程", nav4: "关键因素", nav5: "实盘测试", nav6: "方法与诚实",
+  title: "阿尔伯塔电网电池：低买高卖，能赚到上限的几成？",
+  lead: "一个 10 MW / 20 MWh 的储能电池，在阿尔伯塔电力市场（AESO 池价）里每小时决定充电还是放电。项目从最简单的“固定时钟”规则出发，一步步加入价格预测、滚动优化、随机规划和天气预报，并始终拿“事先知道全天电价”的理论上限来比。",
+  kpi_note: "捕获率 = 策略利润 ÷ 完美预知利润。2026 年数字是留出期（2026-01-01 至 12-08），策略都在 2025 年选定后冻结。",
+  k_champ: "冠军策略 D_weather 在 2026 留出期的捕获率",
+  k_clock: "固定时钟规则（2026）",
+  k_gain: "加入天气预报后的提升（2026，90% 区间 {lo} 到 +{hi}）",
+  k_perf: "完美预知上限，2026 年至 12-08（加元）",
+  s1_title: "问题：电池在阿尔伯塔怎么赚钱",
+  s1_p: `<p>阿尔伯塔是“只卖电量”（energy-only）的市场：没有容量补贴，发电厂和储能只能靠每小时的<b>池价</b>赚钱。池价由每小时的供需决定：夜里风大、用电少的时候经常接近 0；傍晚用电高峰、风停了或者有机组跳闸时，能一下冲到上限 999.99 加元/MWh。</p>
+<p>电池的生意说起来很简单：便宜时充电，贵时放电，赚中间的差价。难的是几条硬约束：</p>
+<ul class="plain">
+<li><b>功率</b>最大 10 MW：每小时最多充或放 10 MWh；</li>
+<li><b>容量</b> 20 MWh：充满也只够满功率放 2 小时；</li>
+<li><b>效率</b>：充电损失 8%、放电再损失 8%（各 0.92），来回一趟只剩约 85%；</li>
+<li><b>磨损</b>：每放出 1 MWh 记 2 加元的电池损耗成本；</li>
+<li>每天从半满（10 MWh）开始，晚上也要回到半满，所以每一天可以单独算。</li>
+</ul>
+<p>为什么这是一个<b>线性规划（LP）</b>：每小时有三个连续的决策量（充电功率、放电功率、剩余电量）；利润是“电价 × 电量”，对决策量是线性的；电量每小时的递推关系、功率和容量的上下限也全是线性等式或不等式。所以只要知道当天 24 个电价，最优调度就是一个 72 个变量的小 LP，几毫秒就能解出来：</p>`,
+  s1_p2: `<p>把当天的<b>真实</b>电价代进这个 LP，得到的利润叫<b>完美预知</b>（perfect foresight）：它要求提前知道全天电价，现实中不可能做到，所以是任何真实策略的上限。下面所有的“捕获率”都是“策略利润 ÷ 完美预知利润”。</p>
+<p>真实的难点在于不知道未来的电价。整个项目就是在回答：只用当时能拿到的信息（昨天的电价、负荷、天气预报、今天已经出来的几个小时的价格），能追到上限的多少？</p>`,
+  v_p: "第 t 小时的池价（加元/MWh），t = 1…24",
+  v_c: "充电 / 放电功率（MW），0 到 10",
+  v_s: "第 t 小时结束时的电量（MWh），0 到 20",
+  v_eta: "充电、放电效率，各 0.92",
+  v_w: "磨损成本，每放 1 MWh 记 2 加元",
+  s2_title: "数据：任选一天看看",
+  s2_p: `<p>数据是 AESO 公布的逐小时池价（{first} 到 {last}）。选一天：上图是当天 24 小时的实际电价，和<b>前一天</b>做好的天气版点预测（2025-02 起才有）；中图是两种策略每小时的充放电（正数 = 放电卖出，负数 = 充电买入）；下图是电池里的电量。</p>
+<p><span style="color:var(--orange)">■</span> <b>完美预知</b>：事后拿真实电价解 LP，是上限。<span style="color:var(--accent)">■</span> <b>冠军策略 D_weather</b>：只用前一天的预测开盘；之后每过一小时，看刚出来的实际价比预测高了还是低了，把后面几小时的预测往同一方向修正，再重新解一次 LP，只执行当前这一小时（滚动优化 / MPC）。</p>`,
+  quick: "快速选择：",
+  pick_top: "上限最高的一天", pick_0826: "2026-08-26 傍晚尖峰", pick_1221: "2025-12-21（阶段 7 例子）",
+  pick_worst: "冠军亏最多的一天", pick_last: "最新一天", pick_random: "随机",
+  st_max: "当天最高价", st_min: "当天最低价", st_pf: "完美预知利润", st_ch: "D_weather 利润", st_cap: "捕获率",
+  spike: "尖峰日（最高价 > 500）",
+  no_fc: "这一天还没有天气版预测（预测从 2025-02-01 开始），也没有冠军策略（从 2025-03-01 开始回测）。",
+  no_ch: "冠军策略的回测从 2025-03-01 开始（日内修正需要先攒误差历史），这一天只显示完美预知。",
+  retro: "注：2026-12-09 之后的预测由同一套“不看未来”的流程事后补算（retro），不是当晚提前冻结的；12-19 起的实盘计划才是提前冻结的。",
+  c_price: "电价：实际 vs 前一天的预测", c_power: "每小时充放电（MW，正 = 放电，负 = 充电）", c_soc: "电池电量（MWh，每小时结束时）",
+  l_actual: "实际池价", l_fc: "天气版点预测（前一天做）", l_pf: "完美预知", l_ch: "D_weather（冠军）", l_clock: "固定时钟",
+  ax_hour: "小时（山区时间）", ax_price: "加元/MWh", ax_mw: "MW", ax_mwh: "MWh", ax_cad: "加元", ax_cap: "捕获率（%）",
+  tbl_show: "显示数据表",
+  th_hour: "小时", th_price: "实际价", th_fc: "预测", th_pfn: "完美预知 MW", th_chn: "D_weather MW", th_pfs: "完美预知 MWh", th_chs: "D_weather MWh",
+  c_month: "每月利润",
+  s2_month_p: `<p>按月加总（{n} 天，2025-03-01 起）：冠军策略一共赚了 {ch} 加元，是完美预知 {pf} 加元的 <b>{cap}%</b>。这个数字把 2025 年（用来设计和调参）和 2026 年（留出期）混在一起，只作为直观参考；严格的比较看第 3 节。</p>`,
+  th_month: "月份", th_days: "天数",
+  s3_title: "历程：每一阶段追到了上限的多少",
+  s3_p: `<p>每个策略两根柱子：<b>灰色 = 2025 年</b>（3/1–12/31，306 天），<b>蓝色 = 2026 年</b>（1/1–12/8，342 天）。从阶段 4 开始定了规矩：所有选择只在 2025 年上做，选完冻结，2026 年只用来考一次（<b>留出期</b>），所以 2025 年的数字是“样本内”的，容易偏乐观。</p>`,
+  s3_marks: "† 阶段 1–3 还没有“2025 设计 / 2026 留出”的规矩，两年都看过。◇ 2026 年的数字在选定之前就已经见过（不是干净的留出）。⚠ 过拟合：在 2025 年最好，到 2026 年掉下来。空心柱 = 神谕，偷看了未来，不可实现，只作参照。",
+  y2025: "2025（设计 / 样本内）", y2026: "2026（留出期）", y2026pre: "2026（未设留出规矩）", y2026seen: "2026（已见过）", oracle: "神谕（不可实现）",
+  th_phase: "阶段", th_strat: "策略", th_note: "说明",
+  lessons_t: "教训：两次抓到过拟合，以及为什么要做实盘测试",
+  lesson1: "<b>阶段 4：</b>专门为平静日调参的随机 MPC 在 2025 年拿到最高的 {a}%，到 2026 年掉到 {b}%，比当时的基准低 {d} 个点（90% 区间 {lo} 到 {hi}）。参数是“背”下了 2025 年，不是学到了规律。",
+  lesson2: "<b>阶段 6：</b>带门槛的随机 MPC S(H=10, g=0.5) 在 2025 年比冠军高 +{d25} 个点（{a}%），到 2026 年反而比冠军低 {d26} 个点（{b}% 对 {c}%）。又一次过拟合。",
+  lesson3: "<b>阶段 7：</b>切换规则在 2026 年 {a}%，比冠军 {c}% 高 +{d} 个点，但 90% 区间 {lo} 到 +{hi} 包含 0；而且它用到的 F18 在阶段 6 就已经在 2026 年上看过分数。<b>2026 留出期已经“用掉了”</b>，不能再拿来选模型，所以有了阶段 8：每天晚上提前冻结计划、第二天用真实电价结算的实盘测试。",
+  lesson4: "<b>唯一干净、显著的提升</b>是阶段 5 加入天气预报：2026 年 +{d} 个点（90% 区间 +{lo} 到 +{hi}），而且只用前一天就能拿到的预报（Open-Meteo 历史预报存档）。",
+  s4_title: "什么最重要",
+  s4_fi_t: "价格预测里最有用的特征",
+  s4_fi_p: `<p>LightGBM 价格预测模型里，各特征贡献的分裂增益占比（每月重训，取平均）。天气特征一共占 <b>{w}%</b>，排第一的是<b>该小时的风电出力代理</b>（用 100 米风速 × 通用风机功率曲线，7 个站点平均）。道理很直接：阿尔伯塔风电装机很多，风大时电多价低；傍晚用电高峰时风一停，就容易出尖峰。</p>`,
+  l_weather: "天气特征", l_price: "价格 / 负荷 / 日历特征", ax_gain: "增益占比（%）",
+  s4_sc_t: "尖峰日 vs 平静日（2026 留出期）",
+  s4_sc_p: `<p>“尖峰日”= 当天最高价超过 500 加元/MWh。这种日子大约只占 12%，却贡献了完美预知利润的 <b>{s}%</b>（2025-03 至 2026-12-08）。天气预报主要帮的是尖峰日：MPC + 修正从 {a}% 升到 {b}%，平静日从 {c}% 升到 {d}%；每天的放电量几乎不变，所以赚的是“时机”而不是“多交易”。</p>`,
+  l_spike: "尖峰日", l_calm: "平静日",
+  s4_dg_t: "阶段 7 诊断：随机 MPC 为什么在平静日输",
+  s4_dg_p: `<p>随机 MPC 用 50 条电价“情景”代替一条点预测，理论上更懂风险，但在平静日一直输给冠军。阶段 7 把两者之间的差距一步步拆开（2025 年 257 个平静日）：先让随机 MPC 退化成和 D_weather 一模一样（情景散布 = 0），然后一样一样加回去。结果很清楚：<b>罪魁是情景的散布</b>——平静情景的噪声（−5.7 个点）和尖峰情景的肥尾（−5.2 个点）；日内条件化（逐情景平移、重新加权）反而有帮助。情景太“乐观”，计划阶段以为能赚到完美预知的 220%，实际只拿到 36%：它会为了追情景里的尖峰提前卖电，结果高价买回来。</p>`,
+  s4_dg_note: "阶段 7 的修正 F18 = 把情景散布收缩一半（g = 0.5），平静日的差距基本消失。",
+  dg_base: "D_weather（基准）", dg_lp_equiv: "随机 LP，散布 = 0（≈ D）", dg_calm_spread: "+ 平静情景的散布",
+  dg_spike_tail: "+ 尖峰情景（肥尾）", dg_per_scen_shift: "公共平移 → 逐情景平移", dg_reweight: "+ 似然重加权 = 原随机 MPC",
+  ax_calm: "2025 平静日捕获率（%）",
+  s5_title: "实盘测试（每日前向检验）",
+  s5_p: `<p>2026 留出期已经用掉，唯一干净的检验是<b>未来</b>。从 2026-12-19 起，每天晚上 00:10（阿尔伯塔时间）自动运行：先补上新电价，结算前一天已冻结的计划，再冻结第二天的计划。冻结的文件不再改动；电脑没开、错过的日子记为缺失，绝不事后补。比较四种策略：冠军 D_weather、候选切换规则、固定时钟、完美预知。</p>`,
+  live_wait_big: "从 2026-12-19 开始，12-20 晚上第一次结算",
+  live_wait: "目前还没有结算的日子。这个页面由 src/build_site.py 生成，可以每天重跑，账本有数据后这里会自动出现累计利润和逐日表。",
+  live_days: "已结算天数", live_missing: "缺失天数", live_ci: "切换 − D_weather（90% 区间，满 10 天后）",
+  live_cum: "累计利润（加元）", live_tbl: "逐日账本（最近 30 天）",
+  th_date: "日期", th_status: "状态", th_dec: "当天用", th_pmax: "最高价", th_sw: "切换", th_fc2: "固定时钟", th_pf2: "完美预知",
+  st_settled: "已结算", st_missing: "缺失",
+  s6_title: "方法与诚实",
+  s6_body: `<ul class="plain">
+<li><b>不看未来：</b>预测第 D 天只用 D 天 0 点之前的电价和负荷；天气用的是<b>当时真实发布过的预报</b>（Open-Meteo Previous Runs 存档：0–17 点用提前一天的预报，18–23 点用提前两天的），不是事后的实际天气；日内修正在第 h 小时只用 h 之前已经出来的价格；模型每月重训，只用当月之前的数据。用截断数据重算过，结果一致。</li>
+<li><b>设计 / 留出：</b>从阶段 4 起，所有参数和方案只在 2025 年（3/1–12/31）上选，选完冻结，2026 年（1/1–12/8）只评估一次。阶段 1–3 在这个规矩之前，两年都看过；阶段 7 之后 2026 年也不再干净，所以改做实盘前向测试。</li>
+<li><b>不确定性：</b>捕获率的差值用按天重抽样的 bootstrap（2000 次）给 90% 区间。2026 留出期只有 31 个尖峰日，1–2 个点的差距通常分不出真假。</li>
+<li><b>简化假设：</b>电池是价格接受者（不影响电价）；按小时池价结算；只做能量套利，不做辅助服务；每天从半满开始、回到半满；没有算并网费、税和融资成本。所以这里的利润是“套利潜力”，不是项目收益。</li>
+<li><b>数据来源：</b>AESO 逐小时池价和负荷（AESO ETS 公开报表）；Open-Meteo Previous Runs API（历史天气预报存档，7 个阿尔伯塔站点的温度、100 米风速、短波辐射）；ERA5 再分析（实际天气，只用于“神谕”对照）。</li>
+<li><b>AI 协助：</b>本项目的代码（包括这个网页）是在作者的指导下由 AI 编程助手（Anthropic 的 Claude）协助编写和运行的；研究问题、每阶段的实验设计和取舍由作者决定。</li>
+</ul>`,
+  check: "可复现性检查：本页的逐日调度由 src/build_site.py 调用项目自己的模块重新计算，{n} 天的日利润与 results/v7 的回测结果相比，最大差值 D_weather {d} 加元、完美预知 {p} 加元。",
+  foot: "阿尔伯塔电池调度项目 · 仅供学习研究，不构成投资建议",
+  built: "生成于",
+  load_err: "数据加载失败。请用本地静态服务器打开（例如 python -m http.server --directory site），不要直接双击文件。",
+  na: "—",
+},
+en: {
+  brand: "Alberta Battery",
+  nav1: "Problem", nav2: "Data", nav3: "Journey", nav4: "What matters", nav5: "Live test", nav6: "Methods",
+  title: "Alberta grid battery: how much of the theoretical maximum can buy-low, sell-high capture?",
+  lead: "A 10 MW / 20 MWh battery decides every hour whether to charge or discharge in Alberta's AESO pool market. Starting from a fixed clock rule, the project adds price forecasting, rolling-horizon optimization, stochastic programming and weather forecasts — always benchmarked against perfect foresight of the day's prices.",
+  kpi_note: "Capture = strategy profit ÷ perfect-foresight profit. 2026 figures are the hold-out (2026-01-01 to 12-08); strategies were chosen on 2025 and frozen.",
+  k_champ: "Champion D_weather, 2026 hold-out capture",
+  k_clock: "Fixed clock rule (2026)",
+  k_gain: "Gain from weather forecasts (2026, 90% CI {lo} to +{hi})",
+  k_perf: "Perfect-foresight bound, 2026 to Dec 8 (CAD)",
+  s1_title: "Problem: how a battery earns money in Alberta",
+  s1_p: `<p>Alberta runs an <b>energy-only</b> market: no capacity payments, so generators and storage earn only from the hourly <b>pool price</b>. On windy, low-demand nights the price often sits near zero; at the evening peak, when wind drops or a unit trips, it can jump to the 999.99 CAD/MWh cap.</p>
+<p>The business is simple — charge when cheap, discharge when expensive — but constrained:</p>
+<ul class="plain">
+<li><b>Power</b> ≤ 10 MW (at most 10 MWh charged or discharged per hour);</li>
+<li><b>Energy</b> 20 MWh (two hours at full power);</li>
+<li><b>Efficiency</b> 0.92 on charge and 0.92 on discharge (≈ 85% round trip);</li>
+<li><b>Wear</b> cost of 2 CAD per MWh discharged;</li>
+<li>Each day starts and ends half full (10 MWh), so days decouple.</li>
+</ul>
+<p>Why a <b>linear program</b>: three continuous decisions per hour (charge, discharge, state of charge); revenue is price × energy, linear in the decisions; SOC dynamics and bounds are linear. With 24 known prices the optimal schedule is a 72-variable LP solved in milliseconds:</p>`,
+  s1_p2: `<p>Solving it with the day's <b>actual</b> prices gives <b>perfect foresight</b> — unattainable in practice, hence an upper bound. All capture ratios below are strategy profit ÷ perfect-foresight profit.</p>
+<p>The real difficulty is not knowing future prices. The project asks: using only information available at decision time (past prices and load, weather forecasts, today's already-settled hours), how close can we get?</p>`,
+  v_p: "pool price in hour t (CAD/MWh), t = 1…24",
+  v_c: "charge / discharge power (MW), 0 to 10",
+  v_s: "state of charge at end of hour t (MWh), 0 to 20",
+  v_eta: "charge / discharge efficiency, 0.92 each",
+  v_w: "wear cost, 2 CAD per MWh discharged",
+  s2_title: "Data: explore any day",
+  s2_p: `<p>Hourly AESO pool prices ({first} to {last}). Pick a day: the top chart shows actual prices and the weather-informed point forecast made the <b>day before</b> (available from 2025-02); the middle chart shows hourly charge/discharge (positive = discharge/sell, negative = charge/buy); the bottom chart shows state of charge.</p>
+<p><span style="color:var(--orange)">■</span> <b>Perfect foresight</b>: the LP solved on actual prices (upper bound). <span style="color:var(--accent)">■</span> <b>Champion D_weather</b>: starts from the day-ahead forecast; every hour it shifts the remaining forecast by the latest observed error, re-solves the LP and executes only the current hour (MPC).</p>`,
+  quick: "Quick picks:",
+  pick_top: "Best day (bound)", pick_0826: "2026-08-26 evening spike", pick_1221: "2025-12-21 (phase 7 example)",
+  pick_worst: "Champion's worst day", pick_last: "Latest day", pick_random: "Random",
+  st_max: "Max price", st_min: "Min price", st_pf: "Perfect foresight", st_ch: "D_weather profit", st_cap: "Capture",
+  spike: "spike day (max > 500)",
+  no_fc: "No weather forecast for this day (forecasts start 2025-02-01) and no champion backtest (starts 2025-03-01).",
+  no_ch: "The champion backtest starts 2025-03-01 (the intraday correction needs error history); only perfect foresight is shown.",
+  retro: "Note: forecasts after 2026-12-08 were computed retroactively by the same no-look-ahead pipeline (\"retro\"), not frozen in advance; frozen plans start with the live test on 12-19.",
+  c_price: "Price: actual vs day-ahead forecast", c_power: "Hourly dispatch (MW, + discharge / − charge)", c_soc: "State of charge (MWh, end of hour)",
+  l_actual: "Actual pool price", l_fc: "Weather point forecast (day before)", l_pf: "Perfect foresight", l_ch: "D_weather (champion)", l_clock: "Fixed clock",
+  ax_hour: "Hour (Mountain time)", ax_price: "CAD/MWh", ax_mw: "MW", ax_mwh: "MWh", ax_cad: "CAD", ax_cap: "Capture (%)",
+  tbl_show: "Show data table",
+  th_hour: "Hour", th_price: "Actual", th_fc: "Forecast", th_pfn: "Perfect MW", th_chn: "D_weather MW", th_pfs: "Perfect MWh", th_chs: "D_weather MWh",
+  c_month: "Monthly profit",
+  s2_month_p: `<p>Summed by month ({n} days from 2025-03-01): the champion earned {ch} CAD, <b>{cap}%</b> of the {pf} CAD perfect-foresight bound. This mixes 2025 (design) with 2026 (hold-out) and is only indicative; see section 3 for the rigorous comparison.</p>`,
+  th_month: "Month", th_days: "Days",
+  s3_title: "Journey: capture ratio by phase",
+  s3_p: `<p>Two bars per strategy: <b>grey = 2025</b> (Mar 1 – Dec 31, 306 days), <b>blue = 2026</b> (Jan 1 – Dec 8, 342 days). From phase 4 on, every choice was made on 2025 only and frozen; 2026 was scored once as a <b>hold-out</b>. 2025 numbers are therefore in-sample and optimistic.</p>`,
+  s3_marks: "† Phases 1–3 predate the design/hold-out protocol; both years were seen. ◇ The 2026 number had been seen before selection (not a clean hold-out). ⚠ Overfit: best on 2025, worse on 2026. Hollow bars = oracles that peek at the future (not achievable).",
+  y2025: "2025 (design / in-sample)", y2026: "2026 (hold-out)", y2026pre: "2026 (no protocol yet)", y2026seen: "2026 (already seen)", oracle: "Oracle (not achievable)",
+  th_phase: "Phase", th_strat: "Strategy", th_note: "Note",
+  lessons_t: "Lessons: two overfitting catches, and why a live test",
+  lesson1: "<b>Phase 4:</b> a calm-day-tuned stochastic MPC was best on 2025 ({a}%) but fell to {b}% on 2026, {d} pp below the benchmark (90% CI {lo} to {hi}). It memorized 2025.",
+  lesson2: "<b>Phase 6:</b> stochastic MPC with a hurdle, S(H=10, g=0.5), beat the champion by +{d25} pp on 2025 ({a}%) but trailed it by {d26} pp on 2026 ({b}% vs {c}%). Overfitting again.",
+  lesson3: "<b>Phase 7:</b> the switch rule scored {a}% on 2026 vs {c}% for the champion (+{d} pp, 90% CI {lo} to +{hi}, includes 0), and its F18 component had already been scored on 2026 in phase 6. <b>The 2026 hold-out is used up</b> for model selection — hence phase 8: plans frozen every night and settled on actual prices the next day.",
+  lesson4: "<b>The one clean, significant gain</b> is phase 5's weather forecasts: +{d} pp on 2026 (90% CI +{lo} to +{hi}), using only forecasts issued the day before (Open-Meteo archive).",
+  s4_title: "What matters",
+  s4_fi_t: "Most useful features in the price forecast",
+  s4_fi_p: `<p>Share of LightGBM split gain (monthly refits, averaged). Weather features account for <b>{w}%</b>; the top feature is the <b>hourly wind-power proxy</b> (100 m wind speed through a generic turbine power curve, averaged over 7 sites). Alberta has a lot of wind: windy hours mean cheap power, and a calm evening peak is when spikes happen.</p>`,
+  l_weather: "Weather features", l_price: "Price / load / calendar features", ax_gain: "Gain share (%)",
+  s4_sc_t: "Spike days vs calm days (2026 hold-out)",
+  s4_sc_p: `<p>A spike day has a maximum price above 500 CAD/MWh. Only ~12% of days, they hold <b>{s}%</b> of the perfect-foresight profit (2025-03 to 2026-12-08). Weather helps mostly on spike days: MPC + correction goes from {a}% to {b}% on spike days and from {c}% to {d}% on calm days, with almost unchanged MWh per day — the gain is timing, not volume.</p>`,
+  l_spike: "Spike days", l_calm: "Calm days",
+  s4_dg_t: "Phase 7 diagnosis: why stochastic MPC loses on calm days",
+  s4_dg_p: `<p>Stochastic MPC replaces the point forecast with 50 price scenarios, but kept losing to the champion on calm days. Phase 7 decomposed the gap on 257 calm days of 2025: start from a stochastic LP with zero spread (identical to D_weather) and add components back one at a time. The culprit is <b>scenario spread</b> — calm-scenario noise (−5.7 pp) and the spike fat tail (−5.2 pp); intraday conditioning actually helps. The scenarios are over-optimistic: plans expected 220% of perfect foresight but realised 36%, selling early to chase spikes that only existed in the scenarios and buying back at high prices.</p>`,
+  s4_dg_note: "Phase 7's fix F18 shrinks the scenario spread by half (g = 0.5), which closes the calm-day gap.",
+  dg_base: "D_weather (benchmark)", dg_lp_equiv: "Stochastic LP, zero spread (≈ D)", dg_calm_spread: "+ calm-scenario spread",
+  dg_spike_tail: "+ spike scenarios (fat tail)", dg_per_scen_shift: "common shift → per-scenario shift", dg_reweight: "+ likelihood reweighting = original S",
+  ax_calm: "2025 calm-day capture (%)",
+  s5_title: "Live forward test",
+  s5_p: `<p>With the 2026 hold-out used up, the only clean test is the <b>future</b>. From 2026-12-19 a job runs every night at 00:10 Alberta time: append new prices, settle yesterday's frozen plan, freeze tomorrow's. Frozen files are never edited; nights the computer missed are recorded as missing, never backfilled. Four strategies: champion D_weather, the candidate switch rule, fixed clock, perfect foresight.</p>`,
+  live_wait_big: "Starts 2026-12-19 · first settlement the night of 12-20",
+  live_wait: "No settled days yet. This page is generated by src/build_site.py and can be rebuilt nightly; the cumulative chart and ledger appear once data arrives.",
+  live_days: "Settled days", live_missing: "Missing days", live_ci: "Switch − D_weather (90% CI after 10 days)",
+  live_cum: "Cumulative profit (CAD)", live_tbl: "Daily ledger (last 30 days)",
+  th_date: "Date", th_status: "Status", th_dec: "Used", th_pmax: "Max price", th_sw: "Switch", th_fc2: "Fixed clock", th_pf2: "Perfect",
+  st_settled: "settled", st_missing: "missing",
+  s6_title: "Methods & honesty",
+  s6_body: `<ul class="plain">
+<li><b>No look-ahead:</b> the forecast for day D uses prices and load before D 00:00 only; weather inputs are <b>forecasts actually issued at the time</b> (Open-Meteo Previous Runs: day-1 runs for hours 0–17, day-2 runs for 18–23), not observed weather; the intraday correction at hour h uses only prices of hours before h; models are refit monthly on past data. Re-running on truncated data reproduces the results.</li>
+<li><b>Design / hold-out:</b> from phase 4 on, all choices were made on 2025 (Mar 1 – Dec 31) and frozen; 2026 (Jan 1 – Dec 8) was scored once. Phases 1–3 predate this rule; after phase 7, 2026 is no longer clean, hence the live forward test.</li>
+<li><b>Uncertainty:</b> 90% intervals for capture differences from a day-level bootstrap (2,000 resamples). With only 31 spike days in the 2026 hold-out, 1–2 pp differences are usually not distinguishable from noise.</li>
+<li><b>Simplifications:</b> price-taker battery; hourly pool-price settlement; energy arbitrage only (no ancillary services); daily SOC 10 → 10 MWh; no transmission charges, taxes or financing. Profits are arbitrage potential, not project returns.</li>
+<li><b>Data:</b> AESO hourly pool price and load (AESO ETS public reports); Open-Meteo Previous Runs API (archived forecasts of temperature, 100 m wind and shortwave radiation at 7 Alberta sites); ERA5 reanalysis (observed weather, oracle comparison only).</li>
+<li><b>AI assistance:</b> the code (including this site) was written and run with AI assistance (Anthropic's Claude), directed by the author, who set the research questions, experiment design and decisions at each phase.</li>
+</ul>`,
+  check: "Reproducibility check: the daily schedules on this page are recomputed by src/build_site.py with the project's own modules; over {n} days the daily profits match the results/v7 backtest with a max difference of {d} CAD (D_weather) and {p} CAD (perfect foresight).",
+  foot: "Alberta battery dispatch project · for learning and research, not investment advice",
+  built: "Built",
+  load_err: "Could not load data. Serve the folder with a local static server (e.g. python -m http.server --directory site) instead of opening the file directly.",
+  na: "—",
+}};
+
+const STRAT = {
+  fixed_clock: ["固定时钟规则", "Fixed clock rule"],
+  day_ahead: ["日前 LP（点预测）", "Day-ahead LP, point forecast"],
+  two_stage: ["两阶段随机规划", "Two-stage stochastic program"],
+  stoch_v1: ["随机 MPC v1", "Stochastic MPC v1"],
+  mpc_corr: ["MPC + 日内修正", "MPC + intraday correction"],
+  stoch_v2: ["随机 MPC v2（校准情景）", "Stochastic MPC v2 (calibrated)"],
+  p4_overfit: ["平静日调参的随机 MPC", "Calm-day-tuned stochastic MPC"],
+  p4_switch: ["按尖峰概率切换（选定 = 不切换）", "Spike-prob. switch (pick = never)"],
+  d_weather: ["D_weather：MPC + 修正 + 天气 ★", "D_weather: MPC + corr. + weather ★"],
+  era5_oracle: ["神谕：实际天气 ERA5", "Oracle: actual weather (ERA5)"],
+  s_weather: ["随机 MPC + 天气情景", "Stochastic MPC, weather scenarios"],
+  p6_overfit: ["随机 MPC + 门槛 H=10", "Stochastic MPC + hurdle H=10"],
+  f18: ["F18：情景散布减半", "F18: scenario spread × 0.5"],
+  switch: ["切换：p≥0.2 用 F18，否则 D_weather", "Switch: F18 if p≥0.2 else D_weather"],
+  oracle_switch: ["神谕切换 max(D_weather, F18)", "Oracle switch max(D_weather, F18)"],
+};
+const NOTE = {
+  fixed_clock: ["过去 30 天最便宜的 2 小时充、最贵的 2 小时放", "Charge in the 2 cheapest, discharge in the 2 priciest hours of the past 30 days"],
+  day_ahead: ["LightGBM + 30 天均值的混合预测，前一天定好全天计划", "LightGBM/profile blend forecast, plan fixed the day before"],
+  two_stage: ["50 条情景；计划固定时等价于情景均值 LP（VSS = 0）", "50 scenarios; with a fixed plan it equals the LP on the scenario mean (VSS = 0)"],
+  stoch_v1: ["每小时重算，按情景补救", "Hourly re-solve with per-scenario recourse"],
+  mpc_corr: ["每小时用刚出的实际价修正后面的预测", "Shift remaining forecast by the latest observed error, every hour"],
+  stoch_v2: ["加入尖峰日概率模型；尖峰日最强、平静日弱", "Adds a spike-day probability model; strong on spike days, weak on calm days"],
+  p4_overfit: ["2025 样本内第一，2026 明显下滑", "Top in-sample on 2025, clearly worse on 2026"],
+  p4_switch: ["2025 上所有门槛都不如不切换", "On 2025 no threshold beat never switching"],
+  d_weather: ["加入前一天的温度、风、辐射预报；当前冠军", "Adds day-ahead temperature, wind, radiation forecasts; current champion"],
+  era5_oracle: ["用事后的实际天气，衡量“完美天气预报”值多少", "Uses observed weather: value of a perfect weather forecast"],
+  s_weather: ["情景围绕天气预测重建，平静日仍输约 12 个点", "Scenarios rebuilt around the weather forecast; still ~12 pp behind on calm days"],
+  p6_overfit: ["2025 最佳，2026 输给冠军", "Best on 2025, behind the champion on 2026"],
+  f18: ["阶段 7 修正；2026 分数在阶段 6 已见过", "Phase 7 fix; its 2026 score was already seen in phase 6"],
+  switch: ["阶段 7 候选，差距不显著，交给实盘测试", "Phase 7 candidate; not significant, handed to the live test"],
+  oracle_switch: ["每天事后挑更好的那个", "Picks the better strategy each day in hindsight"],
+};
+const SHORT = {
+  mpc_corr: ["MPC + 修正", "MPC + corr."], d_weather: ["D_weather ★", "D_weather ★"],
+  s_weather: ["随机 MPC + 天气", "Stoch. MPC + weather"], f18: ["F18", "F18"], switch: ["切换规则", "Switch rule"],
+};
+const FEAT = {
+  w_wind_cf_h: ["该小时风电出力代理", "Hourly wind-power proxy"],
+  last_price: ["昨天 23 点电价", "Yesterday's 23:00 price"],
+  hour: ["小时", "Hour of day"],
+  prof7: ["近 7 天同小时均价", "7-day same-hour mean price"],
+  prof30: ["近 30 天同小时均价", "30-day same-hour mean price"],
+  w_wind_cf: ["全天风电出力代理", "Daily wind-power proxy"],
+  dem_lag1: ["昨天同小时负荷", "Yesterday's same-hour load"],
+  w_temp_h: ["该小时气温预报", "Hourly temperature forecast"],
+  w_wind_cf_eve: ["傍晚风电出力代理", "Evening wind-power proxy"],
+  w_dtemp: ["日均气温变化", "Day-over-day temperature change"],
+  mean1: ["昨天日均价", "Yesterday's mean price"],
+  w_solar_h: ["该小时太阳辐射预报", "Hourly solar radiation forecast"],
+  doy_s: ["一年中的第几天（正弦）", "Day of year (sine)"],
+  med30: ["近 30 天同小时中位价", "30-day same-hour median price"],
+  dow: ["星期几", "Day of week"],
+};
+
+// ------------------------------------------------------------------ state
+let lang = localStorage.getItem("ab_lang") || "en";
+let S = null, D = null, dayKeys = [], curDay = null;
+const charts = {};
+const L = () => (lang === "zh" ? 0 : 1);
+function t(k, vars) {
+  let s = (T[lang][k] !== undefined) ? T[lang][k] : k;
+  if (vars) for (const [a, b] of Object.entries(vars)) s = s.split("{" + a + "}").join(b);
+  return s;
+}
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (x, k = 0) => (x === null || x === undefined || !isFinite(x)) ? t("na")
+  : Number(x).toLocaleString(lang === "zh" ? "zh-CN" : "en-US", { minimumFractionDigits: k, maximumFractionDigits: k });
+const sgn = (x, k = 1) => (x > 0 ? "+" : "") + Number(x).toFixed(k);
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function legend(id, items) {
+  document.getElementById(id).innerHTML = items.map(([c, label, cls]) =>
+    `<span class="${cls || ""}" style="--c:${c}">${esc(label)}</span>`).join("");
+}
+function table(id, head, rows, numCols) {
+  const th = head.map((h, i) => `<th class="${numCols.includes(i) ? "num" : ""}">${esc(h)}</th>`).join("");
+  const tb = rows.map((r) => "<tr>" + r.map((v, i) => `<td class="${numCols.includes(i) ? "num" : ""}">${v}</td>`).join("") + "</tr>").join("");
+  document.getElementById(id).innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table>`;
+}
+
+// ------------------------------------------------------------------ chart helpers
+function baseOpts(xTitle, yTitle, extra = {}) {
+  const grid = css("--grid"), txt = css("--text-2");
+  return Object.assign({
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false },
+      tooltip: { backgroundColor: css("--surface"), titleColor: css("--text"), bodyColor: css("--text"),
+        borderColor: css("--border"), borderWidth: 1, padding: 10, boxPadding: 4 } },
+    scales: {
+      x: { title: { display: !!xTitle, text: xTitle, color: txt }, grid: { display: false },
+           ticks: { color: txt, maxRotation: 0, autoSkipPadding: 8 }, border: { color: css("--border") } },
+      y: { title: { display: !!yTitle, text: yTitle, color: txt }, grid: { color: grid },
+           ticks: { color: txt }, border: { display: false } } },
+  }, extra);
+}
+const narrow = () => window.innerWidth < 640;
+function wrap(label, n) {
+  if (!narrow() || label.length <= n) return label;
+  const words = label.split(" "), lines = [];
+  let cur = "";
+  for (const w of words) {
+    if (w.length > n) {               // long token (e.g. Chinese text): hard-chunk
+      if (cur) { lines.push(cur); cur = ""; }
+      for (let i = 0; i < w.length; i += n) lines.push(w.slice(i, i + n));
+      continue;
+    }
+    if ((cur + " " + w).trim().length > n) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim();
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function draw(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), cfg);
+}
+
+// ------------------------------------------------------------------ static text
+function applyText() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.getElementById("langBtn").textContent = lang === "zh" ? "EN" : "中文";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const k = el.dataset.i18n;
+    if (k === "s2_p" && S) el.innerHTML = t(k, { first: S.first_day, last: S.last_day });
+    else if (k === "s2_month_p" && S) el.innerHTML = t(k, { n: S.site_capture.n, ch: fmt(S.site_capture.champion_profit),
+      pf: fmt(S.site_capture.perfect_profit), cap: S.site_capture.champion });
+    else el.innerHTML = t(k);
+  });
+}
+function renderLP() {
+  const tex = String.raw`\begin{aligned}
+\max_{c,d,s}\ & \sum_{t=1}^{24} p_t\,(d_t - c_t) \;-\; w \sum_{t=1}^{24} d_t \\
+\text{s.t.}\ & s_t = s_{t-1} + \eta_c\, c_t - d_t/\eta_d, \qquad t = 1,\dots,24 \\
+& 0 \le c_t,\ d_t \le \bar P = 10\ \text{MW}, \qquad 0 \le s_t \le \bar E = 20\ \text{MWh} \\
+& s_0 = s_{24} = 10\ \text{MWh}
+\end{aligned}`;
+  const el = document.getElementById("lpTex");
+  if (window.katex) katex.render(tex, el, { displayMode: true, throwOnError: false });
+  else el.textContent = "max Σ p_t (d_t − c_t) − w Σ d_t  s.t.  s_t = s_{t−1} + η_c c_t − d_t/η_d,  0 ≤ c_t, d_t ≤ 10,  0 ≤ s_t ≤ 20,  s_0 = s_24 = 10";
+  const k = (x) => window.katex ? katex.renderToString(x, { throwOnError: false }) : x;
+  document.getElementById("lpVars").innerHTML =
+    `<dt>${k("p_t")}</dt><dd>${t("v_p")}</dd><dt>${k("c_t,\\ d_t")}</dt><dd>${t("v_c")}</dd>` +
+    `<dt>${k("s_t")}</dt><dd>${t("v_s")}</dd><dt>${k("\\eta_c,\\ \\eta_d")}</dt><dd>${t("v_eta")}</dd>` +
+    `<dt>${k("w")}</dt><dd>${t("v_w")}</dd>`;
+}
+function renderKPIs() {
+  const j = Object.fromEntries(S.journey.map((r) => [r.key, r]));
+  const g = S.diffs.d_weather;
+  const items = [
+    [j.d_weather.c2026 + "%", t("k_champ")],
+    [j.fixed_clock.c2026 + "%", t("k_clock")],
+    ["+" + g.d2026 + " pp", t("k_gain", { lo: sgn(g.lo), hi: g.hi })],
+    [fmt(S.totals.perfect_2026), t("k_perf")],
+  ];
+  document.getElementById("kpis").innerHTML = items.map(([v, l]) =>
+    `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+}
+
+// ------------------------------------------------------------------ section 2: day explorer
+const HOURS = Array.from({ length: 24 }, (_, h) => String(h));
+const HOURS25 = Array.from({ length: 25 }, (_, h) => String(h));
+function setDay(ds) {
+  if (!D[ds]) {   // snap to nearest available day
+    const after = dayKeys.find((k) => k >= ds);
+    ds = after || dayKeys[dayKeys.length - 1];
+  }
+  curDay = ds;
+  document.getElementById("datePick").value = ds;
+  renderDay();
+}
+function renderDay() {
+  const r = D[curDay];
+  const orange = css("--orange"), blue = css("--accent"), price = css("--price");
+  const pmax = Math.max(...r.p), pmin = Math.min(...r.p);
+  const cap = r.ch && r.pf.profit > 0 ? (r.ch.profit / r.pf.profit * 100).toFixed(1) + "%" : t("na");
+  const stats = [
+    [fmt(pmax, 0) + ` <span class="small muted">${t("ax_price")}</span>`, t("st_max")],
+    [fmt(pmin, 0) + ` <span class="small muted">${t("ax_price")}</span>`, t("st_min")],
+    [fmt(r.pf.profit) + ` <span class="small muted">CAD</span>`, t("st_pf")],
+    [r.ch ? fmt(r.ch.profit) + ` <span class="small muted">CAD</span>` : t("na"), t("st_ch")],
+    [cap, t("st_cap")],
+  ];
+  document.getElementById("dayStats").innerHTML = stats.map(([v, l]) =>
+    `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  let note = "";
+  if (pmax > 500) note += `<span class="badge spike">${t("spike")}</span> `;
+  if (!r.f) note += t("no_fc");
+  else if (!r.ch) note += t("no_ch");
+  if (r.fsrc === "retro" || r.fsrc === "frozen") note += " " + t("retro");
+  document.getElementById("dayNote").innerHTML = note;
+
+  const pl = [[price, t("l_actual"), "line"]];
+  const pds = [{ label: t("l_actual"), data: r.p, borderColor: price, backgroundColor: price, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0 }];
+  if (r.f) {
+    pl.push([blue, t("l_fc"), "dash"]);
+    pds.push({ label: t("l_fc"), data: r.f, borderColor: blue, backgroundColor: blue, borderWidth: 2, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 4 });
+  }
+  legend("lgPrice", pl);
+  const yMax = Math.max(...r.p, ...(r.f || [0]));
+  draw("cPrice", { type: "line", data: { labels: HOURS, datasets: pds },
+    options: baseOpts(t("ax_hour"), t("ax_price"), {}) });
+  charts.cPrice.options.scales.y.suggestedMin = 0;
+  charts.cPrice.options.scales.y.suggestedMax = yMax < 60 ? 60 : undefined;
+  charts.cPrice.update();
+
+  const sl = [[orange, t("l_pf")]];
+  const bds = [{ label: t("l_pf"), data: r.pf.net, backgroundColor: orange, borderRadius: 3, borderSkipped: false, categoryPercentage: 0.8, barPercentage: 0.9 }];
+  const sds = [{ label: t("l_pf"), data: r.pf.soc, borderColor: orange, backgroundColor: orange, borderWidth: 2, pointRadius: 2, pointHoverRadius: 5 }];
+  if (r.ch) {
+    sl.push([blue, t("l_ch")]);
+    bds.push({ label: t("l_ch"), data: r.ch.net, backgroundColor: blue, borderRadius: 3, borderSkipped: false, categoryPercentage: 0.8, barPercentage: 0.9 });
+    sds.push({ label: t("l_ch"), data: r.ch.soc, borderColor: blue, backgroundColor: blue, borderWidth: 2, pointRadius: 2, pointHoverRadius: 5 });
+  }
+  legend("lgPower", sl);
+  legend("lgSoc", sl.map(([c, l]) => [c, l, "line"]));
+  const po = baseOpts(t("ax_hour"), t("ax_mw"));
+  po.scales.y.min = -10; po.scales.y.max = 10; po.scales.y.ticks.stepSize = 5;
+  po.plugins.tooltip.callbacks = { label: (c) => `${c.dataset.label}: ${c.parsed.y > 0 ? "+" : ""}${c.parsed.y.toFixed(2)} MW` };
+  draw("cPower", { type: "bar", data: { labels: HOURS, datasets: bds }, options: po });
+  const so = baseOpts(t("ax_hour"), t("ax_mwh"));
+  so.scales.y.min = 0; so.scales.y.max = 20; so.scales.y.ticks.stepSize = 5;
+  draw("cSoc", { type: "line", data: { labels: HOURS25, datasets: sds }, options: so });
+
+  const rows = HOURS.map((h, i) => [h, fmt(r.p[i], 1), r.f ? fmt(r.f[i], 1) : t("na"),
+    fmt(r.pf.net[i], 2), r.ch ? fmt(r.ch.net[i], 2) : t("na"), fmt(r.pf.soc[i + 1], 2), r.ch ? fmt(r.ch.soc[i + 1], 2) : t("na")]);
+  table("dayTable", [t("th_hour"), t("th_price"), t("th_fc"), t("th_pfn"), t("th_chn"), t("th_pfs"), t("th_chs")], rows, [1, 2, 3, 4, 5, 6]);
+}
+function pick(kind) {
+  if (kind === "top") return dayKeys.reduce((a, b) => (D[b].pf.profit > D[a].pf.profit ? b : a));
+  if (kind === "worst") return dayKeys.filter((k) => D[k].ch).reduce((a, b) => (D[b].ch.profit < D[a].ch.profit ? b : a));
+  if (kind === "last") return dayKeys[dayKeys.length - 1];
+  if (kind === "random") return dayKeys[Math.floor(Math.random() * dayKeys.length)];
+  return kind;
+}
+function renderMonthly() {
+  const m = S.monthly, orange = css("--orange"), blue = css("--accent"), grey = css("--neutral");
+  legend("lgMonth", [[orange, t("l_pf")], [blue, t("l_ch")], [grey, t("l_clock")]]);
+  const mk = (label, key, c) => ({ label, data: m.map((x) => x[key]), backgroundColor: c, borderRadius: 3, borderSkipped: "start", categoryPercentage: 0.82, barPercentage: 0.92 });
+  const o = baseOpts("", t("ax_cad"));
+  o.plugins.tooltip.callbacks = { label: (c) => `${c.dataset.label}: ${fmt(c.parsed.y)} CAD`,
+    afterBody: (items) => { const x = m[items[0].dataIndex]; return x.perfect > 0 ? `${t("st_cap")} D_weather: ${(x.champion / x.perfect * 100).toFixed(1)}%` : ""; } };
+  draw("cMonth", { type: "bar", data: { labels: m.map((x) => x.month), datasets: [mk(t("l_pf"), "perfect", orange), mk(t("l_ch"), "champion", blue), mk(t("l_clock"), "fixed_clock", grey)] }, options: o });
+  table("monthTable", [t("th_month"), t("th_days"), t("l_pf"), t("l_ch"), t("l_clock"), t("st_cap")],
+    m.map((x) => [x.month, x.n, fmt(x.perfect), fmt(x.champion), fmt(x.fixed_clock), x.perfect > 0 ? (x.champion / x.perfect * 100).toFixed(1) + "%" : t("na")]), [1, 2, 3, 4, 5]);
+}
+
+// ------------------------------------------------------------------ section 3: journey
+function mark(r) {
+  let s = "";
+  if (r.kind === "pre") s += " †";
+  if (r.kind === "seen") s += " ◇";
+  if (r.tags.includes("overfit")) s += " ⚠";
+  return s;
+}
+function renderJourney() {
+  const J = S.journey, blue = css("--accent"), soft = css("--accent-soft"), grey = css("--neutral");
+  legend("lgJourney", [[grey, t("y2025")], [blue, t("y2026")], [soft, t("y2026pre") + " / " + t("y2026seen")], [blue, t("oracle"), "hollow"]]);
+  const labels = J.map((r) => wrap(`P${r.phase} ${STRAT[r.key][L()]}${mark(r)}`, lang === "zh" ? 11 : 20));
+  document.getElementById("cJourney").parentElement.style.height = (J.length * (narrow() ? 52 : 38) + 70) + "px";
+  const isOr = (r) => r.kind === "oracle";
+  const c26 = J.map((r) => (r.kind === "holdout" || isOr(r)) ? blue : soft);
+  const ds = [
+    { label: t("y2025"), data: J.map((r) => r.c2025), backgroundColor: J.map((r) => isOr(r) ? "transparent" : grey),
+      borderColor: grey, borderWidth: J.map((r) => isOr(r) ? 2 : 0), borderRadius: 3, borderSkipped: "start", categoryPercentage: 0.8, barPercentage: 0.9 },
+    { label: t("y2026"), data: J.map((r) => r.c2026), backgroundColor: J.map((r, i) => isOr(r) ? "transparent" : c26[i]),
+      borderColor: blue, borderWidth: J.map((r) => isOr(r) ? 2 : 0), borderRadius: 3, borderSkipped: "start", categoryPercentage: 0.8, barPercentage: 0.9 },
+  ];
+  const o = baseOpts(t("ax_cap"), "", { indexAxis: "y" });
+  o.interaction = { mode: "index", axis: "y", intersect: false };
+  o.scales.x.min = 0; o.scales.x.max = 75; o.scales.x.grid = { color: css("--grid") };
+  o.scales.y.grid = { display: false };
+  o.scales.y.ticks.autoSkip = false;
+  o.scales.y.ticks.font = { size: narrow() ? 10 : 12 };
+  o.plugins.tooltip.callbacks = {
+    label: (c) => { const r = J[c.dataIndex]; const lab = c.datasetIndex === 0 ? t("y2025")
+        : (r.kind === "pre" ? t("y2026pre") : r.kind === "seen" ? t("y2026seen") : r.kind === "oracle" ? t("oracle") : t("y2026"));
+      return `${lab}: ${c.parsed.x.toFixed(1)}%`; },
+    afterBody: (items) => NOTE[J[items[0].dataIndex].key][L()],
+  };
+  draw("cJourney", { type: "bar", data: { labels, datasets: ds }, options: o });
+  table("journeyTable", [t("th_phase"), t("th_strat"), "2025", "2026", t("th_note")],
+    J.map((r) => [r.phase, esc(STRAT[r.key][L()] + mark(r)), r.c2025.toFixed(1) + "%", r.c2026.toFixed(1) + "%", esc(NOTE[r.key][L()])]), [0, 2, 3]);
+
+  const j = Object.fromEntries(J.map((r) => [r.key, r])), d = S.diffs;
+  const l1 = t("lesson1", { a: j.p4_overfit.c2025, b: j.p4_overfit.c2026, d: Math.abs(d.p4_overfit.d2026).toFixed(1), lo: d.p4_overfit.lo.toFixed(1), hi: d.p4_overfit.hi.toFixed(1) });
+  const l2 = t("lesson2", { d25: d.p6_overfit.d2025, a: j.p6_overfit.c2025, d26: Math.abs(d.p6_overfit.d2026), b: j.p6_overfit.c2026, c: j.d_weather.c2026 });
+  const l3 = t("lesson3", { a: j.switch.c2026, c: j.d_weather.c2026, d: d.switch.d2026, lo: d.switch.lo, hi: d.switch.hi });
+  const l4 = t("lesson4", { d: d.d_weather.d2026, lo: d.d_weather.lo, hi: d.d_weather.hi });
+  document.getElementById("lessons").innerHTML = `<h4>${t("lessons_t")}</h4><ol><li>${l1}</li><li>${l2}</li><li>${l3}</li><li>${l4}</li></ol>`;
+}
+
+// ------------------------------------------------------------------ section 4
+function renderMatters() {
+  const M = S.matters, blue = css("--accent"), grey = css("--neutral"), orange = css("--orange");
+  document.getElementById("s4FiP").innerHTML = t("s4_fi_p", { w: M.weather_share });
+  legend("lgFi", [[blue, t("l_weather")], [grey, t("l_price")]]);
+  const fo = baseOpts(t("ax_gain"), "", { indexAxis: "y" });
+  fo.interaction = { mode: "nearest", axis: "y", intersect: false };
+  fo.scales.x.grid = { color: css("--grid") }; fo.scales.y.grid = { display: false }; fo.scales.y.ticks.autoSkip = false;
+  fo.plugins.tooltip.callbacks = { label: (c) => `${c.parsed.x.toFixed(1)}%  (${M.features[c.dataIndex].name})` };
+  draw("cFi", { type: "bar", data: { labels: M.features.map((f) => wrap((FEAT[f.name] || [f.name, f.name])[L()], lang === "zh" ? 12 : 18)),
+    datasets: [{ data: M.features.map((f) => f.share), backgroundColor: M.features.map((f) => f.weather ? blue : grey), borderRadius: 3, borderSkipped: "start", barPercentage: 0.8 }] }, options: fo });
+
+  const sc = M.spike_calm, by = Object.fromEntries(sc.map((r) => [r.key, r]));
+  document.getElementById("s4ScP").innerHTML = t("s4_sc_p", { s: M.spike_share, a: by.mpc_corr.spike, b: by.d_weather.spike, c: by.mpc_corr.calm, d: by.d_weather.calm });
+  legend("lgSc", [[orange, t("l_spike")], [blue, t("l_calm")]]);
+  const so = baseOpts("", t("ax_cap"));
+  so.scales.y.min = 0; so.scales.y.max = 80;
+  so.scales.x.ticks.font = { size: narrow() ? 10 : 12 };
+  so.scales.x.ticks.autoSkip = false;
+  draw("cSc", { type: "bar", data: { labels: sc.map((r) => wrap(SHORT[r.key][L()], 9)),
+    datasets: [{ label: t("l_spike"), data: sc.map((r) => r.spike), backgroundColor: orange, borderRadius: 3, borderSkipped: "start", categoryPercentage: 0.7, barPercentage: 0.9 },
+               { label: t("l_calm"), data: sc.map((r) => r.calm), backgroundColor: blue, borderRadius: 3, borderSkipped: "start", categoryPercentage: 0.7, barPercentage: 0.9 }] }, options: so });
+  charts.cSc.options.plugins.tooltip.callbacks = { label: (c) => `${c.dataset.label}: ${c.parsed.y.toFixed(1)}%` };
+  charts.cSc.update();
+
+  const dg = M.diagnosis;
+  const dop = baseOpts(t("ax_calm"), "", { indexAxis: "y" });
+  dop.interaction = { mode: "nearest", axis: "y", intersect: false };
+  dop.scales.x.min = 25; dop.scales.x.max = 47; dop.scales.x.grid = { color: css("--grid") };
+  dop.scales.y.grid = { display: false }; dop.scales.y.ticks.autoSkip = false;
+  dop.plugins.tooltip.callbacks = { label: (c) => { const i = c.dataIndex; const ch = i ? dg[i].calm - dg[i - 1].calm : 0;
+    return `${dg[i].calm.toFixed(1)}%` + (i ? `  (${sgn(ch)} pp)` : ""); } };
+  draw("cDiag", { type: "bar", data: { labels: dg.map((r) => wrap(t("dg_" + r.key), lang === "zh" ? 10 : 18)),
+    datasets: [{ data: dg.map((r) => r.calm), backgroundColor: dg.map((r, i) => i === 0 ? blue : grey), borderRadius: 3, borderSkipped: "start", barPercentage: 0.75 }] }, options: dop });
+}
+
+// ------------------------------------------------------------------ section 5
+function renderLive() {
+  const P = S.paper, box = document.getElementById("liveBox");
+  const led = P.ledger || [];
+  const settled = led.filter((r) => r.status === "settled");
+  if (!settled.length) {
+    box.innerHTML = `<div class="card placeholder"><div class="big">${t("live_wait_big")}</div><div>${t("live_wait")}</div></div>`;
+    return;
+  }
+  const sm = Object.fromEntries((P.summary || []).map((r) => [r.strategy, r]));
+  const any = (P.summary || [])[0] || {};
+  const ci = (any.n_days >= 10 && any.boot90_lo !== null) ? `${sgn(any.switch_minus_D_capture * 100)} pp [${sgn(any.boot90_lo * 100)}, ${sgn(any.boot90_hi * 100)}]` : t("na");
+  const cap = (s) => sm[s] && sm[s].capture !== null ? (sm[s].capture * 100).toFixed(1) + "%" : t("na");
+  const kp = [[settled.length, t("live_days")], [any.n_missing_days || 0, t("live_missing")],
+    [cap("D_weather"), t("st_cap") + " D_weather"], [cap("switch"), t("st_cap") + " " + t("th_sw")],
+    [cap("fixed_clock"), t("st_cap") + " " + t("th_fc2")], [ci, t("live_ci")]];
+  box.innerHTML = `<div class="stats">${kp.map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("")}</div>
+    <div class="card"><h3 style="margin-top:0">${t("live_cum")}</h3><div class="legend" id="lgLive"></div><div class="chart h300"><canvas id="cLive" role="img"></canvas></div></div>
+    <div class="card"><h3 style="margin-top:0">${t("live_tbl")}</h3><div class="tablewrap" id="liveTable"></div></div>`;
+  const orange = css("--orange"), blue = css("--accent"), soft = css("--accent-soft"), grey = css("--neutral");
+  const series = [["perfect", t("l_pf"), orange, []], ["D_weather", "D_weather", blue, []], ["switch", t("th_sw"), soft, [6, 4]], ["fixed_clock", t("l_clock"), grey, []]];
+  legend("lgLive", series.map(([, l, c, dash]) => [c, l, dash.length ? "dash" : "line"]));
+  const cum = (k) => { let s = 0; return settled.map((r) => (s += (r["profit_" + k] || 0))); };
+  const lo = baseOpts("", t("ax_cad"));
+  lo.plugins.tooltip.callbacks = { label: (c) => `${c.dataset.label}: ${fmt(c.parsed.y)} CAD` };
+  draw("cLive", { type: "line", data: { labels: settled.map((r) => r.date), datasets: series.map(([k, l, c, dash]) => ({
+    label: l, data: cum(k), borderColor: c, backgroundColor: c, borderWidth: 2, borderDash: dash, pointRadius: settled.length > 40 ? 0 : 3, pointHoverRadius: 5 })) }, options: lo });
+  const last = led.slice(-30).reverse();
+  table("liveTable", [t("th_date"), t("th_status"), t("th_dec"), t("th_pmax"), "D_weather", t("th_sw"), t("th_fc2"), t("th_pf2")],
+    last.map((r) => [r.date, r.status === "settled" ? t("st_settled") : t("st_missing"), esc(r.decision || ""), fmt(r.max_price, 0),
+      fmt(r.profit_D_weather), fmt(r.profit_switch), fmt(r.profit_fixed_clock), fmt(r.profit_perfect)]), [3, 4, 5, 6, 7]);
+}
+
+// ------------------------------------------------------------------ section 6
+function renderCheck() {
+  const c = S.check;
+  document.getElementById("checkBox").innerHTML = t("check", { n: c.n_days, d: c.max_abs_diff_D_weather, p: c.max_abs_diff_perfect });
+}
+
+// ------------------------------------------------------------------ boot
+function renderAll() {
+  applyText(); renderLP(); renderKPIs(); renderDay(); renderMonthly(); renderJourney(); renderMatters(); renderLive(); renderCheck();
+}
+document.getElementById("langBtn").addEventListener("click", () => {
+  lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("ab_lang", lang);
+  if (S) renderAll(); else applyText();
+});
+applyText();
+Promise.all([fetch("data/summary.json").then((r) => r.json()), fetch("data/days.json").then((r) => r.json())])
+  .then(([s, d]) => {
+    S = s; D = d; dayKeys = Object.keys(D).sort();
+    const dp = document.getElementById("datePick");
+    dp.min = dayKeys[0]; dp.max = dayKeys[dayKeys.length - 1];
+    curDay = D["2026-08-26"] ? "2026-08-26" : dayKeys[dayKeys.length - 1];
+    dp.value = curDay;
+    dp.addEventListener("change", () => dp.value && setDay(dp.value));
+    document.getElementById("prevDay").addEventListener("click", () => { const i = dayKeys.indexOf(curDay); if (i > 0) setDay(dayKeys[i - 1]); });
+    document.getElementById("nextDay").addEventListener("click", () => { const i = dayKeys.indexOf(curDay); if (i < dayKeys.length - 1) setDay(dayKeys[i + 1]); });
+    document.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => setDay(pick(b.dataset.pick))));
+    if (!window.Chart) throw new Error("Chart.js failed to load");
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    renderAll();
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+    window.matchMedia("(max-width: 639px)").addEventListener("change", renderAll);
+  })
+  .catch((e) => {
+    console.error(e);
+    const m = document.createElement("p"); m.className = "err"; m.textContent = t("load_err") + " (" + e.message + ")";
+    document.querySelector("header.hero").appendChild(m);
+  });
+</script>
+</body>
+</html>

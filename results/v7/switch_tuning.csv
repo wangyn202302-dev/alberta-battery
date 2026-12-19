@@ -1,0 +1,11 @@
+rule,t,capture_2025,capture_2026
+"p_weather>=0.05 -> F18 v2 g=0.5, else D",0.05,0.5816,0.6274
+"p_weather>=0.075 -> F18 v2 g=0.5, else D",0.075,0.5789,0.6278
+"p_weather>=0.1 -> F18 v2 g=0.5, else D",0.1,0.5791,0.6272
+"p_weather>=0.125 -> F18 v2 g=0.5, else D",0.125,0.5806,0.628
+"p_weather>=0.15 -> F18 v2 g=0.5, else D",0.15,0.5868,0.6284
+"p_weather>=0.2 -> F18 v2 g=0.5, else D",0.2,0.5898,0.6322
+"p_weather>=0.25 -> F18 v2 g=0.5, else D",0.25,0.5866,0.6291
+"p_weather>=0.3 -> F18 v2 g=0.5, else D",0.3,0.5787,0.6256
+"p_weather>=inf -> F18 v2 g=0.5, else D",inf,0.5669,0.6165
+always F18 v2 g=0.5,-inf,0.5731,0.631

@@ -1,0 +1,14 @@
+,value
+cover_10_90,0.7562371399176955
+cover_5_95,0.8501157407407407
+spike_days,80.0
+spike_days_with_any_scen_spike,0.975
+calm_days_with_any_scen_spike,0.9665492957746479
+mean_share_scen_spiking_spikedays,0.145
+mean_share_scen_spiking_calmdays,0.10926056338028169
+actual_spike_day_rate,0.12345679012345678
+scen_spike_day_rate,0.11367283950617284
+zero_rate_actual,0.10538837448559671
+zero_rate_scen,0.08761574074074074
+lag1_corr_actual,0.7711883034600902
+lag1_corr_scen,0.7581551462223709

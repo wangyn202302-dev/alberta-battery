@@ -1,0 +1,303 @@
+"""Build the static project website: docs/index.html + docs/data/{days,summary}.json.
+
+    .venv/bin/python src/build_site.py                 # full build (re-runnable nightly)
+    .venv/bin/python src/build_site.py --paper-dir data/paper_dryrun   # test the live-ledger section
+
+Per-day schedules are recomputed with the project's own modules:
+  * perfect foresight  = battery_lp.solve_day on the day's actual prices (SOC 10 -> 10 MWh)
+  * champion D_weather = rolling_mpc.run_day with the hourly intraday correction on the
+    blend+weather point forecast (identical to stoch_v7.run_D / paper_trade.settle_day);
+    forecasts from data/paper/fc_history.csv (archive through 2026-12-08, then "retro"/"frozen"
+    rows written by paper_trade with the same no-look-ahead pipeline); beta for day D is fitted on
+    log errors of all days 2025-03-01 .. D-1 (as run_v6._beta).
+  * fixed clock (monthly chart only) = baselines.plan_from_hours on the last 30 days' hourly means.
+The build checks the recomputed daily profits against results/v7/daily_profit.csv.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from multiprocessing import Pool
+
+import numpy as np
+import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+sys.path.insert(0, os.path.join(ROOT, "src"))
+
+import config as cfg                                  # noqa: E402
+import forecast as fc                                 # noqa: E402
+import rolling_mpc as rm                              # noqa: E402
+import baselines as bl                                # noqa: E402
+from battery_lp import solve_day                      # noqa: E402
+
+SITE = "docs"
+CHAMP_START = pd.Timestamp("2025-03-01")
+HOLD = "2026-01-01"
+FC_HIST = "data/paper/fc_history.csv"
+N_WORKERS = 8
+
+
+# ================================================================ per-day schedules
+def load_inputs():
+    P = fc.load_prices()["price"]                       # clipped 0..1000, complete grid (ffill)
+    raw = pd.read_csv(cfg.PRICE_FILE, parse_dates=["time"])
+    n_raw = raw.groupby(raw.time.dt.normalize()).time.nunique()
+    day = P.index.normalize()
+    M = P.to_frame("p").assign(d=day, h=P.index.hour).pivot(index="d", columns="h", values="p")
+    good = n_raw[n_raw >= 23].index                      # skip a trailing partial day
+    M = M.loc[M.index.isin(good)]
+    M = M.loc[:M.index.max()]
+    H = pd.read_csv(FC_HIST, parse_dates=["date"]).set_index("date")
+    F = H[[f"w{h}" for h in range(24)]].astype(float)
+    src = H["src"]
+    return M, F, src
+
+
+def champion_inputs(M, F):
+    """days (contiguous from CHAMP_START with both price and forecast), A, F, E, beta, e_prev."""
+    days = [d for d in pd.date_range(CHAMP_START, M.index.max()) if d in M.index and d in F.index]
+    A = M.loc[days].to_numpy()
+    Fm = F.loc[days].to_numpy()
+    E = rm.log_err(A, Fm)
+    jobs = []
+    for i, d in enumerate(days):
+        beta = rm.fit_beta(E[:i].ravel()) if i >= rm.MIN_HIST_DAYS else np.zeros(25)
+        e_prev = float(E[i - 1, 23]) if i > 0 else 0.0
+        jobs.append((d, A[i], Fm[i], E[i], beta, e_prev))
+    return jobs
+
+
+def champ_worker(job):
+    d, a, f, E_today, beta, e_prev = job
+
+    def e_last(h):
+        return e_prev if h == 0 else E_today[h - 1]
+    lg = rm.run_day(a, lambda h, s: rm.lp_plan(rm.corrected(f[h:], e_last(h), beta), s), True)
+    return d, lg["d"] - lg["c"], np.r_[cfg.SOC_START, lg["soc"]], float(lg["cash"].sum())
+
+
+def perfect_worker(args):
+    d, a = args
+    r = solve_day(a, cfg.SOC_START, cfg.SOC_START, cfg)
+    return d, r["discharge"] - r["charge"], np.r_[cfg.SOC_START, r["soc"]], float(r["profit"])
+
+
+def fixed_clock(M, d):
+    past = M[(M.index < d) & (M.index >= d - pd.Timedelta(days=bl.LOOKBACK_DAYS))]
+    order = np.argsort(past.mean().to_numpy())
+    clock = bl.plan_from_hours(order[:bl.N_HOURS], order[-bl.N_HOURS:])
+    prof, _, _, _ = bl.simulate(M.loc[d].to_numpy(), clock)
+    return prof
+
+
+def r(x, k=1):
+    return [None if not np.isfinite(v) else round(float(v), k) for v in x]
+
+
+def build_days():
+    M, F, src = load_inputs()
+    jobs = champion_inputs(M, F)
+    with Pool(N_WORKERS) as pool:
+        champ = {d: (net, soc, pr) for d, net, soc, pr in pool.map(champ_worker, jobs, chunksize=8)}
+        perf = {d: (net, soc, pr) for d, net, soc, pr in
+                pool.map(perfect_worker, [(d, M.loc[d].to_numpy()) for d in M.index], chunksize=16)}
+    days = {}
+    clock = {}
+    for d in M.index:
+        ds = f"{d:%Y-%m-%d}"
+        pn, ps, pp = perf[d]
+        rec = {"p": r(M.loc[d].to_numpy(), 1),
+               "pf": {"net": r(pn, 2), "soc": r(ps, 2), "profit": round(pp)}}
+        if d in F.index:
+            rec["f"] = r(F.loc[d].to_numpy(), 1)
+            rec["fsrc"] = str(src.loc[d])
+        if d in champ:
+            cn, cs, cp = champ[d]
+            rec["ch"] = {"net": r(cn, 2), "soc": r(cs, 2), "profit": round(cp)}
+            clock[ds] = fixed_clock(M, d)
+        days[ds] = rec
+    return days, clock, champ, perf
+
+
+def validate(champ, perf):
+    v7 = pd.read_csv("results/v7/daily_profit.csv")
+    v7 = v7[v7.strategy.isin(["D_weather", "perfect"])].pivot(index="date", columns="strategy", values="profit")
+    dD, dP = [], []
+    for ds, row in v7.iterrows():
+        d = pd.Timestamp(ds)
+        if d in champ:
+            dD.append(abs(champ[d][2] - row["D_weather"]))
+        if d in perf:
+            dP.append(abs(perf[d][2] - row["perfect"]))
+    return dict(n_days=len(dD), max_abs_diff_D_weather=round(max(dD), 4) if dD else None,
+                max_abs_diff_perfect=round(max(dP), 4) if dP else None)
+
+
+# ================================================================ summary numbers from results/
+def _row(df, name):
+    hit = df[df.iloc[:, 0] == name]
+    if hit.empty:
+        raise KeyError(f"strategy row not found: {name}")
+    return hit.iloc[0]
+
+
+def journey():
+    ro = pd.read_csv("results/rolling/comparison.csv")
+    st = pd.read_csv("results/stochastic/comparison.csv")
+    v2 = pd.read_csv("results/v2/comparison.csv")
+    v3 = pd.read_csv("results/v3/comparison.csv")
+    v5 = pd.read_csv("results/v5/comparison.csv")
+    v6 = pd.read_csv("results/v6/comparison.csv")
+    v7 = pd.read_csv("results/v7/comparison.csv")
+    c25r, c26r = "capture_2025 (3/1起)", "capture_2026 (至12/8)"
+    c25s, c26s = "捕获率_2025(3/1起)", "捕获率_2026 YTD(至12/8)"
+    out = []
+
+    def add(key, phase, df, name, c25, c26, kind, tags=()):
+        x = _row(df, name)
+        out.append(dict(key=key, phase=phase, c2025=round(float(x[c25]) * 100, 1),
+                        c2026=round(float(x[c26]) * 100, 1), kind=kind, tags=list(tags)))
+    # phases 1-3: evaluated on both years, no design/hold-out protocol yet
+    add("fixed_clock", 1, ro, "固定时钟", c25r, c26r, "pre")
+    add("day_ahead", 2, ro, "day_ahead", c25r, c26r, "pre")
+    add("two_stage", 2, st, "两阶段日前", c25s, c26s, "pre")
+    add("stoch_v1", 2, st, "随机MPC", c25s, c26s, "pre")
+    add("mpc_corr", 2, ro, "mpc_corr", c25r, c26r, "pre")
+    add("stoch_v2", 3, v2, "随机MPC-v2", c25s, c26s, "pre")
+    # phase 4+: chosen on 2025, 2026 = hold-out
+    a, b = "capture_2025_in_sample", "capture_2026_holdout"
+    add("p4_overfit", 4, v3, "b1 S(H=10,g=0.25) (2025选)", a, b, "holdout", ["overfit"])
+    add("p4_switch", 4, v3, "a 切换 2025选=从不切换(=D)", a, b, "holdout")
+    a, b = "capture_2025_design", "capture_2026_holdout"
+    add("d_weather", 5, v5, "MPC+修正, blend+weather w=0.5", a, b, "holdout", ["champion"])
+    add("era5_oracle", 5, v5, "ORACLE: MPC+修正, ERA5 actual weather (look-ahead)", a, b, "oracle")
+    add("s_weather", 6, v6, "S_weather(0,1): 随机MPC, 新情景", a, b, "holdout")
+    add("p6_overfit", 6, v6, "b1 S(H=10,g=0.5) (2025选)", a, b, "holdout", ["overfit"])
+    add("f18", 7, v7, "F18 v2 g=0.5 (2025选定的修正)", a, b, "seen")
+    add("switch", 7, v7, "切换 p_weather≥0.2 用 F18 v2 g=0.5 (2025选)", a, b, "seen", ["candidate"])
+    add("oracle_switch", 7, v7, "神谕 max(D, F18 v2 g=0.5) (不可实现)", a, b, "oracle")
+    # differences vs the benchmark of the time (2026 hold-out) with 90% bootstrap CI
+    diffs = {}
+    for key, df, name, base_note in [
+            ("p4_overfit", v3, "b1 S(H=10,g=0.25) (2025选)", "D"),
+            ("d_weather", v5, "MPC+修正, blend+weather w=0.5", "D"),
+            ("s_weather", v6, "S_weather(0,1): 随机MPC, 新情景", "D_weather"),
+            ("p6_overfit", v6, "b1 S(H=10,g=0.5) (2025选)", "D_weather"),
+            ("f18", v7, "F18 v2 g=0.5 (2025选定的修正)", "D_weather"),
+            ("switch", v7, "切换 p_weather≥0.2 用 F18 v2 g=0.5 (2025选)", "D_weather")]:
+        x = _row(df, name)
+        c25 = [c for c in df.columns if c.startswith("diff_vs_D") and "2025" in c]
+        diffs[key] = dict(base=base_note, d2026=round(float(x["diff_vs_D_2026" if "diff_vs_D_2026" in df.columns
+                                                              else "diff_vs_Dw_2026"]) * 100, 1),
+                          lo=round(float(x["boot90_lo_2026"]) * 100, 1), hi=round(float(x["boot90_hi_2026"]) * 100, 1),
+                          d2025=round(float(x[c25[0]]) * 100, 1) if c25 else None)
+    totals = _row(ro, "perfect")
+    return out, diffs, dict(perfect_2025=int(totals["profit_2025 (3/1起)"]),
+                            perfect_2026=int(totals["profit_2026 (至12/8)"]))
+
+
+def what_matters():
+    fi = pd.read_csv("results/v5/feature_importance.csv", index_col=0)["mean_gain_share"]
+    weather_share = round(float(fi[fi.index.str.startswith("w_")].sum()) * 100, 1)
+    top = [dict(name=k, share=round(float(v) * 100, 1), weather=k.startswith("w_")) for k, v in fi.head(15).items()]
+    v5 = pd.read_csv("results/v5/comparison.csv")
+    v7 = pd.read_csv("results/v7/comparison.csv")
+    sc = []
+    x = _row(v5, "D: MPC+修正, blend (current champion)")
+    sc.append(dict(key="mpc_corr", spike=round(x.capture_2026_spikedays * 100, 1), calm=round(x.capture_2026_calmdays * 100, 1)))
+    for key, name in [("d_weather", "D_weather (基准)"), ("s_weather", "S_v2 原条件化 (v6)"),
+                      ("f18", "F18 v2 g=0.5 (2025选定的修正)"),
+                      ("switch", "切换 p_weather≥0.2 用 F18 v2 g=0.5 (2025选)")]:
+        x = _row(v7, name)
+        sc.append(dict(key=key, spike=round(x.capture_2026_spike * 100, 1), calm=round(x.capture_2026_calm * 100, 1)))
+    dg = pd.read_csv("results/v7/diagnosis_calm2025.csv", nrows=6)
+    steps = ["base", "lp_equiv", "calm_spread", "spike_tail", "per_scen_shift", "reweight"]
+    diag = [dict(key=k, calm=round(float(v) * 100, 1)) for k, v in zip(steps, dg.capture_2025_calm)]
+    # spike-day share of the perfect-foresight upper bound (648 days, results/v2)
+    v2 = pd.read_csv("results/v2/comparison.csv")
+    p = _row(v2, "完美预知")
+    spike_share = round(float(p["尖峰日"]) / float(p["合计"]) * 100, 1)
+    return dict(features=top, weather_share=weather_share, spike_calm=sc, diagnosis=diag, spike_share=spike_share)
+
+
+def paper(pdir):
+    led_p, sm_p = os.path.join(pdir, "ledger.csv"), os.path.join(pdir, "running_summary.csv")
+    start = None
+    if os.path.exists(os.path.join(pdir, "start.json")):
+        start = json.load(open(os.path.join(pdir, "start.json"))).get("first_plan_day")
+    out = dict(start=start, dir=pdir, ledger=[], summary=[])
+    if os.path.exists(led_p):
+        led = pd.read_csv(led_p, dtype={"date": str})
+        cols = ["date", "status", "decision", "p_weather", "max_price", "spike_day"] + \
+            [f"profit_{s}" for s in ("D_weather", "switch", "F18", "fixed_clock", "perfect")]
+        led = led[[c for c in cols if c in led.columns]]
+        out["ledger"] = json.loads(led.to_json(orient="records", double_precision=2))
+    if os.path.exists(sm_p):
+        out["summary"] = json.loads(pd.read_csv(sm_p).to_json(orient="records", double_precision=4))
+    return out
+
+
+def monthly(days, clock):
+    rows = {}
+    for ds, rec in days.items():
+        if "ch" not in rec:
+            continue
+        m = ds[:7]
+        g = rows.setdefault(m, dict(month=m, perfect=0.0, champion=0.0, fixed_clock=0.0, n=0))
+        g["perfect"] += rec["pf"]["profit"]
+        g["champion"] += rec["ch"]["profit"]
+        g["fixed_clock"] += clock[ds]
+        g["n"] += 1
+    return [dict(month=g["month"], perfect=round(g["perfect"]), champion=round(g["champion"]),
+                 fixed_clock=round(g["fixed_clock"]), n=g["n"]) for g in rows.values()]
+
+
+# ================================================================ main
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--paper-dir", default="data/paper")
+    ap.add_argument("--out", default=SITE)
+    args = ap.parse_args()
+    t0 = time.time()
+    days, clock, champ, perf = build_days()
+    t_days = time.time() - t0
+    check = validate(champ, perf)
+    jr, diffs, totals = journey()
+    dlist = sorted(days)
+    ch_days = [d for d in dlist if "ch" in days[d]]
+    pf_tot = sum(days[d]["pf"]["profit"] for d in ch_days)
+    ch_tot = sum(days[d]["ch"]["profit"] for d in ch_days)
+    summary = dict(
+        built=pd.Timestamp.now(tz="America/Edmonton").strftime("%Y-%m-%d %H:%M %Z"),
+        first_day=dlist[0], last_day=dlist[-1], first_champ_day=ch_days[0],
+        battery=dict(power=cfg.POWER_MW, energy=cfg.ENERGY_MWH, eta_c=cfg.ETA_CHARGE, eta_d=cfg.ETA_DISCHARGE,
+                     soc0=cfg.SOC_START, wear=cfg.DEGRADATION_PER_MWH),
+        journey=jr, diffs=diffs, totals=totals, matters=what_matters(),
+        monthly=monthly(days, clock), paper=paper(args.paper_dir), check=check,
+        site_capture=dict(n=len(ch_days), champion=round(ch_tot / pf_tot * 100, 1),
+                          champion_profit=round(ch_tot), perfect_profit=round(pf_tot)),
+        retro_days=[d for d in dlist if days[d].get("fsrc") in ("retro", "frozen")],
+    )
+    os.makedirs(os.path.join(args.out, "data"), exist_ok=True)
+    with open(os.path.join(args.out, "data", "days.json"), "w") as fh:
+        json.dump(days, fh, separators=(",", ":"), allow_nan=False)
+    with open(os.path.join(args.out, "data", "summary.json"), "w") as fh:
+        json.dump(summary, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    with open(os.path.join(ROOT, "src", "site_template.html"), encoding="utf-8") as fh:
+        html = fh.read()
+    with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
+        fh.write(html.replace("{{BUILT}}", summary["built"]))
+    print(f"days: {len(days)} ({dlist[0]} .. {dlist[-1]}), champion days {len(ch_days)}; "
+          f"schedules {t_days:.0f}s; total {time.time() - t0:.0f}s")
+    print("check vs results/v7:", check)
+    for f in ("index.html", "data/days.json", "data/summary.json"):
+        print(f"  {f}: {os.path.getsize(os.path.join(args.out, f)) / 1024:.0f} KB")
+
+
+if __name__ == "__main__":
+    main()

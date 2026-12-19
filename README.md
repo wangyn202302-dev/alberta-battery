@@ -1,0 +1,67 @@
+# Alberta battery storage dispatch
+
+**Live site:** https://wangyn202302-dev.github.io/alberta-battery/
+
+> Code written with AI assistance (Anthropic's Claude), directed by the author.
+
+How much money can a 10 MW / 20 MWh battery make in Alberta's electricity market (AESO pool price), and how close can realistic strategies get to the theoretical maximum?
+
+Data: AESO hourly pool prices, 2025-01-01 to 2026-12-08 (`src/fetch_prices.py`). Battery parameters: `src/config.py`.
+
+## Results so far (profit, CAD)
+
+| Strategy | Sees the future? | 2025 | 2026 (to Dec 8) |
+|---|---|---|---|
+| Linear program, perfect foresight (daily) | yes, today's prices | 1,153,000 | 759,000 |
+| Fixed clock (cheapest / priciest hours of past 30 days) | no | 272,000 | 195,000 |
+| Threshold (past 30-day percentiles) | no | 142,000 | 100,000 |
+| Persistence (assume tomorrow = today) | no | 137,000 | 99,000 |
+
+The best simple rule captures about 24% of the perfect-foresight upper bound. Closing that gap is the next phase: price forecasting, rolling-horizon optimization, and stochastic programming over price scenarios.
+
+## Phase 2: no peeking at the future (2025-03-01 to 2026-12-08, 648 days)
+
+Share of the perfect-foresight profit captured (1,780,004 CAD over these days):
+
+| Strategy | Capture |
+|---|---|
+| Hourly MPC + intraday forecast correction | 52% |
+| Day-ahead LP on point forecast (LightGBM blend) | 48% |
+| Stochastic MPC, 50 scenarios, reweight + shift | 45% |
+| Two-stage day-ahead stochastic program | 42% |
+| Fixed clock rule | 25% |
+
+Findings: forecasting plus optimization doubles the best rule. Re-planning only helps when new information enters (intraday correction). The stochastic program did not beat the point forecast because the scenarios are biased high and do not discriminate spike days; with a fully first-stage day schedule the objective is linear in price, so the two-stage plan equals the plan on the scenario mean (VSS = 0). A CVaR term cuts the worst day by about a third at a small cost in mean profit. About 61% of the upper bound sits in 80 spike days that no model here anticipates.
+
+## Phase 3: calibrated scenarios + spike-day probability
+
+Spike-day model (logistic regression, monthly refit, D-1 info only): AUC 0.68 (2026 hold-out 0.70); the top 20% riskiest days contain 42% of spike days. AESO's public historical forecast report only keeps near-real-time forecast vintages, so it cannot be used as day-ahead information. v2 scenarios: 80% coverage of the 10-90% band, spike scenarios 20% on spike days vs 12% on calm days.
+
+Stochastic MPC with v2 scenarios: 49.9% capture (up from 44.9%), best of all strategies on spike days (60.5% vs 57.4%) but weak on calm days (33% vs 44%) because scenario spread makes it overtrade. Deterministic MPC with intraday correction remains best overall at 52.1%.
+
+## Phase 4: combining deterministic and stochastic MPC (2025 tuning, 2026 hold-out)
+
+With parameters chosen on 2025 only and frozen, no combination beats deterministic MPC with intraday correction on the 2026 hold-out (52.4%). Switching by spike probability: no gain (best +0.3 pts, 90% bootstrap interval -1.6 to +2.6). A calm-day-tuned stochastic MPC topped 2025 in-sample (53.2%) but fell to 47.2% on hold-out: clear overfitting. An oracle switch would reach 62.6%, so picking the right days is worth ~10 points, but the current spike model cannot pick them. Next lever: real day-ahead supply information, now being archived hourly.
+
+## Layout
+- `src/battery_lp.py` reusable LP; `src/lp_optimal.py` perfect foresight; `src/baselines.py` rules; `src/eda.py` price analysis
+- `src/forecast.py` day-ahead point forecasts and scenarios (no look-ahead)
+- `src/rolling_mpc.py` day-ahead and hourly MPC; `src/stochastic.py` scenario LP with non-anticipativity, stochastic MPC, CVaR
+- `src/archive_aeso.py` hourly snapshots of AESO real-time reports that have no public history (supply/demand, 7-day available capability by fuel, supply surplus, forecast vintages) into `data/archive/`
+- `analysis/`, `results/*/` figures, CSVs and Chinese summaries
+
+## Phase 5: weather forecasts
+
+Adding archived day-ahead weather forecasts (temperature, 100 m wind, solar radiation; Open-Meteo Previous Runs, no look-ahead) to the price forecast lifts MPC + correction from 52.4% to **61.7%** of perfect foresight on the 2026 hold-out (+9.2 pp, 90% CI +5.7 to +13.2). Wind is the single most important feature. See `results/v5/summary.md`.
+
+## Phase 6: stochastic MPC rematch
+
+Scenarios rebuilt around the weather forecast are better (lower CRPS), but stochastic MPC still loses to D_weather on calm days; no 2025-chosen rule beats 61.7% on 2026. See `results/v6/summary.md`.
+
+## Phase 7: why stochastic MPC loses on calm days
+
+Cause is scenario spread (spike fat tail + calm noise), not intraday conditioning. Shrinking spread (g=0.5) closes the calm-day gap; switch rule reaches 63.2% vs 61.7% on 2026 but CI includes 0 and the hold-out had been seen. D_weather stays champion. See `results/v7/summary.md`.
+
+## Phase 8: daily paper trading (live forward test)
+
+`src/paper_trade.py daily` runs every night at 00:10 Alberta time: appends new prices, settles yesterday's frozen plans on actual prices, and freezes today's plan (zero look-ahead by construction). Historical replay reproduces results/v7 daily profits exactly. Ledger in `data/paper/ledger.csv`; see `data/paper/README.txt`.
