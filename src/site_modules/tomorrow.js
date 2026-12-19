@@ -74,6 +74,8 @@
     Object.values(charts).forEach((c) => c.destroy()); charts = {}; root.innerHTML = "";
     const n = D.next, H = n.hours;
     // ---- headline card
+    if (D.alert) root.appendChild(el("div", "tm-alert", lang === "zh" ? `⚠️ <b>尖峰预警</b>：明天出现电价尖峰的概率是 <b>${pct(n.p_spike)}</b>，最可能在 ${blk(n.peak)}。`
+      : `⚠️ <b>Spike watch</b>: tomorrow has a <b>${pct(n.p_spike)}</b> chance of a price spike, most likely ${blk(n.peak)}.`));
     const top = el("div", "tm-card tm-top");
     const sw = spikeWord(n.p_spike);
     top.innerHTML = `<div class="tm-kick">${t("kicker")}</div>
@@ -156,7 +158,7 @@
   function renderTeaser() {
     if (!tz || !D) return;
     const n = D.next;
-    tz.el.innerHTML = `<a class="tm-teaser" href="${tz.href}"><span class="tm-t-k">⚡ ${t("teaser")} · ${n.date.slice(5)}</span>
+    tz.el.innerHTML = `<a class="tm-teaser${D.alert ? " alert" : ""}" href="${tz.href}"><span class="tm-t-k">⚡ ${t("teaser")} · ${n.date.slice(5)}</span>
       <span><small>${t("t_cheap")}</small><b class="g">${blk(n.cheap)}</b></span>
       <span><small>${t("t_peak")}</small><b class="r">${blk(n.peak)}</b></span>
       <span><small>${t("t_spike")}</small><b>${pct(n.p_spike)}</b></span>

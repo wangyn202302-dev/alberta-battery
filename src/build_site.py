@@ -318,6 +318,31 @@ PAGES = [  # (file stem, sections shown)
     ("markets", ["markets"]),
     ("lab", ["lab"]),
 ]
+SITE_URL = "https://wangyn202302-dev.github.io/alberta-battery/"   # change when the site moves
+META = {  # page -> (title, description) — written for search engines, in English
+    "index": ("Alberta power price forecast & grid battery study",
+              "Tomorrow's hourly Alberta (AESO) pool price forecast, updated nightly, plus an interactive study of how much a grid battery can earn: LP, MPC, stochastic programming, weather."),
+    "tomorrow": ("Alberta electricity price tomorrow — hourly AESO pool price forecast",
+                 "Forecast of tomorrow's hourly Alberta pool price: cheapest and most expensive hours, chance of a price spike, and a public track record of forecast vs actual. Updated every night."),
+    "story": ("How a grid battery makes money in Alberta — one day, hour by hour",
+              "Buy low, sell high: a 10 MW / 20 MWh battery in Alberta's power market, explained with a real day and a linear program."),
+    "data": ("Explore any day of Alberta pool prices — forecasts and battery schedules",
+             "Pick a day since 2025: actual AESO pool prices, forecasts, and the battery's optimal and real-time schedules."),
+    "sizer": ("Grid battery size calculator for Alberta — power vs duration",
+              "Drag the power and duration of a battery and see what it would have earned in Alberta's pool market in 2025 and 2026."),
+    "journey": ("From linear programming to weather forecasts — eight phases of a battery model",
+                "How close each method gets to the perfect-foresight upper bound: LP, rolling MPC, forecasting, stochastic programming, weather."),
+    "matters": ("What drives Alberta power price spikes — wind, cold and supply",
+                "Weather, wind output and tight supply: what predicts Alberta's price spikes and the days a battery earns most."),
+    "live": ("Live forward test — a battery strategy frozen every night, settled next day",
+             "A daily paper-trading test of an Alberta battery strategy with no look-ahead, with bootstrap confidence intervals."),
+    "methods": ("Methods — no look-ahead, hold-out year, honest intervals",
+                "How the Alberta battery study avoids look-ahead bias and overfitting."),
+    "markets": ("Battery storage value across North America — Alberta, Ontario, Texas, California, New York",
+                "The same battery on two years of hourly prices in 11 North American markets, plus oil and gas vs Alberta power."),
+    "lab": ("Math lab — linear programming, dynamic programming, Monte Carlo, bootstrap",
+            "Seven interactive derivations with sliders: LP geometry, break-even spread, Bellman equation, jump-diffusion prices, AR(1), bootstrap, winner's curse."),
+}
 SEC2PAGE = {sec: stem for stem, secs in PAGES for sec in secs}
 
 
@@ -369,7 +394,16 @@ def make_pages(out, html):
             h = html.replace("<main>", crumb + "\n<main>", 1).replace("</main>", "</main>\n" + pn, 1)
         else:
             h = html
-        h = h.replace("<!--PAGESTYLE-->", f"<style>{css}</style>").replace("<body>", f'<body data-page="{stem}">', 1)
+        url = SITE_URL + ("" if stem == "index" else f"{stem}.html")
+        ttl, desc = META.get(stem, META["index"])
+        head = (f'<link rel="canonical" href="{url}"><meta property="og:url" content="{url}">'
+                f'<meta property="og:image" content="{SITE_URL}tomorrow.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+                f'<meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" title="Alberta power price — tomorrow" href="{SITE_URL}feed.xml">')
+        h = re.sub(r"<title>.*?</title>", f"<title>{ttl}</title>", h, count=1)
+        h = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{desc}">', h, count=1)
+        h = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{ttl}">', h, count=1)
+        h = re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{desc}">', h, count=1)
+        h = h.replace("<!--PAGESTYLE-->", head + f"<style>{css}</style>").replace("<body>", f'<body data-page="{stem}">', 1)
         for a, href in links:   # mark the current page in the drawer
             if href.split("#")[0] == f"{stem}.html":
                 h = h.replace(a, a.replace("<a ", '<a class="active" aria-current="page" ', 1), 1)
@@ -380,6 +414,14 @@ def make_pages(out, html):
     page("index", [])
     for stem, shown in PAGES:
         page(stem, shown)
+    from datetime import datetime
+    today = datetime.now().strftime("%Y-%m-%d")
+    urls = [SITE_URL] + [f"{SITE_URL}{p}.html" for p in order]
+    with open(os.path.join(out, "sitemap.xml"), "w") as fh:
+        fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                 + "".join(f"<url><loc>{u}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq></url>\n" for u in urls) + "</urlset>\n")
+    with open(os.path.join(out, "robots.txt"), "w") as fh:
+        fh.write(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n")
     print(f"pages: index + {', '.join(order)}")
 
 

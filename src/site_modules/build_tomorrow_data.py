@@ -107,8 +107,78 @@ def feed_xml(data, old_items=()):
             "<language>en-ca</language>" + "".join(items) + "</channel></rss>\n")
 
 
+def share_image(data, path):
+    """1200x630 card of tomorrow's forecast: used as og:image and for daily posts."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    n = data["next"]
+    h = np.array(n["hours"])
+    c, p = n["cheap"], n["peak"]
+    fig = plt.figure(figsize=(12, 6.3), dpi=100, facecolor="#0a1324")
+    ax = fig.add_axes([0.07, 0.13, 0.9, 0.52], facecolor="#0a1324")
+    col = ["#3ccf8e" if c["start"] <= i < c["start"] + c["len"] else "#ff6b6b" if p["start"] <= i < p["start"] + p["len"] else "#5a6b8c" for i in range(24)]
+    ax.bar(range(24), h, color=col, width=0.78)
+    ax.set_xticks(range(0, 24, 2), [f"{i:02d}" for i in range(0, 24, 2)], color="#aab4c8", fontsize=13)
+    ax.tick_params(axis="y", colors="#aab4c8", labelsize=12)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.grid(axis="y", color="#22314f", lw=0.8)
+    ax.set_axisbelow(True)
+    ax.set_ylabel("C$/MWh", color="#aab4c8", fontsize=12)
+    d = datetime.strptime(n["date"], "%Y-%m-%d").strftime("%a %b %-d, %Y")
+    fig.text(0.07, 0.9, "Alberta power price forecast", color="#f5b528", fontsize=17, weight="bold")
+    fig.text(0.07, 0.81, d, color="white", fontsize=30, weight="bold")
+    ps = "n/a" if n.get("p_spike") is None else ("<1%" if n["p_spike"] < 0.01 else f"{round(100 * n['p_spike'])}%")
+    info = [("cheapest", f"{c['start']:02d}–{c['start'] + c['len']:02d}h", "#3ccf8e"), ("priciest", f"{p['start']:02d}–{p['start'] + p['len']:02d}h", "#ff6b6b"),
+            ("daily avg", f"C${n['mean']:.0f}", "white"), ("spike chance", ps, "white")]
+    for i, (k, v, cl) in enumerate(info):
+        x = 0.07 + i * 0.225
+        fig.text(x, 0.735, k, color="#8a96ad", fontsize=12)
+        fig.text(x, 0.685, v, color=cl, fontsize=21, weight="bold")
+    fig.text(0.07, 0.035, "Hourly AESO pool price · Mountain time · wholesale, not a retail bill", color="#6f7c95", fontsize=11)
+    fig.text(0.97, 0.035, SITE.replace("https://", "").rstrip("/"), color="#f5b528", fontsize=12, ha="right")
+    fig.savefig(path, facecolor=fig.get_facecolor())
+    plt.close(fig)
+
+
+SPIKE_ALERT, SPIKE_PRICE = 0.3, 200.0
+
+
+def post_drafts(data):
+    """Plain-text drafts for social posts (never posted automatically). Saved under data/social/."""
+    n, c, p = data["next"], data["next"]["cheap"], data["next"]["peak"]
+    url = SITE + "tomorrow.html"
+    ps = "n/a" if n.get("p_spike") is None else ("<1%" if n["p_spike"] < 0.01 else f"{round(100 * n['p_spike'])}%")
+    out = [f"Alberta power price forecast for {n['date']}: cheapest {c['start']:02d}:00–{c['start'] + c['len']:02d}:00 "
+           f"(~C${c['mean']:.0f}/MWh), priciest {p['start']:02d}:00–{p['start'] + p['len']:02d}:00 (~C${p['mean']:.0f}/MWh), "
+           f"spike chance {ps}. Student project, forecast vs actual tracked publicly: {url}"]
+    if n.get("p_spike") is not None and n["p_spike"] >= SPIKE_ALERT:
+        out.insert(0, f"Heads-up Alberta: my model gives tomorrow ({n['date']}) a {ps} chance of a pool-price spike, most likely around "
+                      f"{p['start']:02d}:00–{p['start'] + p['len']:02d}:00. I'll post how it turned out. {url}")
+    if data["track"]:
+        y = data["track"][-1]
+        if (y.get("p_spike") or 0) >= SPIKE_ALERT and max(y["actual"]) >= SPIKE_PRICE:
+            out.insert(0, f"Called it: last night the model gave {y['date']} a {round(100 * y['p_spike'])}% spike chance; the pool price hit "
+                          f"C${max(y['actual']):.0f}/MWh at {int(np.argmax(y['actual'])):02d}:00. Tomorrow's forecast: {url}")
+    return out
+
+
 def write(out, paper_dir):
     data = build(paper_dir)
+    n = data["next"]
+    data["alert"] = bool(n.get("p_spike") is not None and n["p_spike"] >= SPIKE_ALERT)
+    try:
+        sd = os.path.join(ROOT, "data", "social")
+        os.makedirs(sd, exist_ok=True)
+        with open(os.path.join(sd, f"{n['date']}.txt"), "w") as fh:
+            fh.write("\n\n---\n\n".join(post_drafts(data)) + "\n")
+    except Exception as e:
+        print("post drafts failed:", e)
+    try:
+        share_image(data, os.path.join(out, "tomorrow.png"))
+    except Exception as e:  # never break the nightly build over a picture
+        print("share image failed:", e)
     with open(os.path.join(out, "data", "tomorrow.json"), "w") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     fp = os.path.join(out, "feed.xml")

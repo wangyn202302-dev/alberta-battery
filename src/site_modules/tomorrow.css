@@ -47,3 +47,5 @@
 .tm-t-k { font-weight: 700; color: #f5b528; font-size: 15px; flex-direction: row !important; }
 .tm-t-go { margin-left: auto; color: #f5b528; font-weight: 600; font-size: 14px; flex-direction: row !important; }
 @media (max-width: 600px) { .tm-t-go { margin-left: 0; } }
+.tm-alert { padding: 14px 18px; border-radius: 14px; border: 1.5px solid var(--bad, #e5484d); background: color-mix(in srgb, var(--bad, #e5484d) 10%, transparent); color: var(--text, #111); font-size: .98rem; }
+.tm-teaser.alert { border-color: #ff6b6b; box-shadow: 0 0 0 3px rgba(255,107,107,.25); }
