@@ -123,6 +123,11 @@ def daily_layer(d, today):
         cover_f = float(((fwd[okf] / sf[okf]).abs() < Z80).mean())
         width = float((2 * Z80 * s[ok]).mean())
         width_f = float((2 * Z80 * sf[okf]).mean())
+        yr = p.index[ok].year
+        by_year = [dict(y=int(y), cover=r2(float((z[yr == y].abs() < Z80).mean()) * 100, 1),
+                        cover_fixed=r2(float(((fwd[okf] / sf[okf])[p.index[okf].year == y].abs() < Z80).mean()) * 100, 1),
+                        n=int((yr == y).sum())) for y in sorted(set(yr))]
+        lab = p[p.index >= p.index[-1] - pd.Timedelta(days=365 * 5)]
         live = fr[(fr.series == c)].sort_values("target")
         settled = live[live.hit.isin([0.0, 1.0])]
         latest = live.iloc[-1]
@@ -136,10 +141,11 @@ def daily_layer(d, today):
             live=dict(n=int(len(settled)), hits=int(settled.hit.sum()),
                       rows=[dict(target=str(pd.Timestamp(x.target).date()), p10=r2(x.p10), p90=r2(x.p90),
                                  actual=r2(x.actual), hit=(None if pd.isna(x.hit) else int(x.hit)))
-                            for x in live.tail(20).itertuples()]),
+                            for x in live.itertuples()]),
             backtest=dict(since="2012", h=REPLAY_H, n=int(ok.sum()), cover=r2(cover * 100, 1), cover_fixed=r2(cover_f * 100, 1),
                           width=r2(width * 100, 1), width_fixed=r2(width_f * 100, 1),
-                          ret_autocorr=r2(np.log(p).diff()[p.index >= "2010"].autocorr(), 3)),
+                          ret_autocorr=r2(np.log(p).diff()[p.index >= "2010"].autocorr(), 3), by_year=by_year),
+            lab=dict(dates=[str(x.date()) for x in lab.index], values=[r2(v, 3) for v in lab.values]),
             history=dict(dates=[str(x.date()) for x in hist.index], values=[r2(v) for v in hist.values],
                          sigma=[r2(v * np.sqrt(252) * 100, 1) for v in sig.reindex(hist.index).values]),
         )
@@ -209,9 +215,37 @@ def monthly_layer(m, today):
                          wcs_lo=r2(wcs + np.quantile(ew, .1)), wcs_hi=r2(wcs + np.quantile(ew, .9)),
                          hh_cadgj=r2(hh, 3), basis_hat=r2(np.exp(bh), 3), gas=r2(gas, 3),
                          gas_lo=r2(gas * np.exp(np.quantile(eg, .1)), 3), gas_hi=r2(gas * np.exp(np.quantile(eg, .9)), 3)))
+    # ---- frozen monthly record: once a month is over (all its trading days known) and still
+    # unpublished, its nowcast is frozen; it is scored when the province publishes the month.
+    fpath = os.path.join(DIR, "frozen_monthly.csv")
+    fm = pd.read_csv(fpath, dtype={"month": str}) if os.path.exists(fpath) else pd.DataFrame(
+        columns=["month", "frozen_at", "lag", "wcs", "wcs_lo", "wcs_hi", "gas", "gas_lo", "gas_hi", "wcs_actual", "gas_actual", "wcs_hit", "gas_hit"])
+    for r in rows:
+        if r["month"] < cur and not (fm.month == r["month"]).any():
+            fm.loc[len(fm)] = dict(month=r["month"], frozen_at=datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), lag=r["lag"],
+                                   wcs=r["wcs"], wcs_lo=r["wcs_lo"], wcs_hi=r["wcs_hi"], gas=r["gas"], gas_lo=r["gas_lo"], gas_hi=r["gas_hi"],
+                                   wcs_actual=np.nan, gas_actual=np.nan, wcs_hit=np.nan, gas_hit=np.nan)
+    for i in fm.index[fm.wcs_actual.isna()]:
+        mo = fm.at[i, "month"]
+        if mo in pub.index:
+            a, g = pub.at[mo, "wcs"], pub.at[mo, "ab_gas"]
+            fm.loc[i, ["wcs_actual", "gas_actual"]] = [a, g]
+            fm.at[i, "wcs_hit"] = float(fm.at[i, "wcs_lo"] <= a <= fm.at[i, "wcs_hi"])
+            fm.at[i, "gas_hit"] = float(fm.at[i, "gas_lo"] <= g <= fm.at[i, "gas_hi"])
+    fm.to_csv(fpath, index=False, float_format="%.4f")
+    frozen = [{k: (None if pd.isna(v) else (v if isinstance(v, str) else r2(float(v), 3))) for k, v in x.items()} for x in fm.to_dict("records")]
     L2 = 2
     ew2, eg2 = nowcast_errors(m, "wcs", L2), nowcast_errors(m, "ab_gas", L2)
     nw2, ng2 = naive_errors(m, "wcs", L2), naive_errors(m, "ab_gas", L2)
+    yrs = [t[:4] for t in m.index if t >= "2012-01" and t <= last_pub][L2:]
+    def per_year(e, n, scale=1):
+        out_ = []
+        ys = np.array([t[:4] for t in m.index if "2012-01" <= t <= last_pub])
+        ys = ys[-len(e):] if len(ys) >= len(e) else ys
+        for y in sorted(set(ys)):
+            k = ys == y
+            out_.append(dict(y=int(y), ours=r2(np.mean(np.abs(e[-len(ys):][k])) * scale, 2), naive=r2(np.mean(np.abs(n[-len(ys):][k])) * scale, 2), n=int(k.sum())))
+        return out_
     dg = np.log(pub.ab_gas).diff().dropna()
     seas = dg[dg.index >= "2005"].groupby(dg.index[dg.index >= "2005"].str[5:7]).mean()
     hist = m[m.index >= "2005-01"]
@@ -224,7 +258,9 @@ def monthly_layer(m, today):
         backtest=dict(since="2012", lag=L2, n=int(len(ew2)),
                       wcs_mae=r2(np.mean(np.abs(ew2))), wcs_naive_mae=r2(np.mean(np.abs(nw2))),
                       gas_mae_pct=r2(np.mean(np.abs(eg2)) * 100, 1),
-                      gas_naive_mae_pct=r2(np.mean(np.abs(ng2)) * 100, 1)),
+                      gas_naive_mae_pct=r2(np.mean(np.abs(ng2)) * 100, 1),
+                      wcs_by_year=per_year(ew2, nw2), gas_by_year=per_year(eg2, ng2, 100)),
+        frozen=frozen,
         seasonality=[dict(m=k, pct=r2((np.exp(v) - 1) * 100, 1)) for k, v in seas.items()],
         history=dict(months=list(hist.index), wti=[r2(x) for x in hist.wti_m.where(hist.wti_m.notna(), hist.wti_d)],
                      wcs=[r2(x) for x in hist.wcs], diff=[r2(x) for x in hist["diff"]],

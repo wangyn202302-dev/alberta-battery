@@ -34,3 +34,22 @@
 .og-math-body h5 { margin: 16px 0 4px; font-size: .95rem; color: var(--text, #111); }
 .og-math-body p { margin: 4px 0; color: var(--text-2, #556); font-size: .92rem; line-height: 1.65; }
 .og-math-body .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.og-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .og-grid { grid-template-columns: 1fr; } }
+.og-tbl { overflow-x: auto; }
+.og-tbl h4 { margin: 4px 0 8px; font-size: 1rem; color: var(--text, #111); }
+.og-tbl h4 small { font-weight: 500; color: var(--text-2, #667); margin-left: 6px; }
+.og-tbl table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.og-tbl th, .og-tbl td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border, rgba(127,127,127,.2)); white-space: nowrap; }
+.og-tbl th { font-size: 12px; color: var(--text-2, #667); font-weight: 600; }
+.og-tbl td small { color: var(--text-2, #667); }
+.og-tbl td.g { color: var(--good, #17905a); font-weight: 700; } .og-tbl td.r { color: var(--bad, #d6452f); font-weight: 700; }
+.og-list { margin: 4px 0 10px; padding-left: 18px; } .og-list li { margin: 8px 0; color: var(--text-2, #556); line-height: 1.65; font-size: .93rem; } .og-list b { color: var(--text, #111); }
+.og-eq { overflow-x: auto; overflow-y: hidden; margin: 4px 0 10px; color: var(--text, #111); }
+.og-ctl { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 6px 0 12px; }
+.og-sl { display: grid; grid-template-columns: auto 160px 54px; gap: 8px; align-items: center; font-size: 13px; color: var(--text-2, #667); }
+.og-sl input { accent-color: var(--teal, #0f97a6); width: 100%; }
+.og-sl b { color: var(--text, #111); font-variant-numeric: tabular-nums; }
+.og-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 10px; border: 0; background: var(--navy, #0a1324); color: #fff; cursor: pointer; }
+.og-res { margin: 10px 0 0; font-size: .93rem; color: var(--text-2, #556); } .og-res b { color: var(--text, #111); }
+.og-leg { margin-left: 10px; font-size: 12px; } .og-leg i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin: 0 4px 0 10px; }

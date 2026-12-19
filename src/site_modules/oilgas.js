@@ -1,11 +1,11 @@
 /* Alberta oil & gas page.
-   OilGas.init(el, {lang, dataUrl}) · OilGas.setLang(l) · OilGas.refreshTheme()
+   OilGas.init(el, {lang, dataUrl, view: "oil" | "gas" | "record" | "lab"}) · OilGas.setLang(l) · OilGas.refreshTheme()
    Two layers per commodity: the next trading day's 80% range for the U.S. benchmark (daily, EIA),
    and a nowcast of Alberta's own price (monthly, Government of Alberta, ~2-month lag).
    Needs Chart.js 4 and (optionally) KaTeX. */
 (function () {
   "use strict";
-  let root, D, lang = "en", charts = {}, tab = "oil";
+  let root, D, lang = "en", charts = {}, view = "oil";
 
   const TX = {
     en: {
@@ -280,22 +280,198 @@ $$\widehat{\text{AB}}_t=\text{HH}_t\cdot\exp\!\big(\mu_b+\varphi_b^{L}(b_{t-L}-\
     }
   }
 
+  // ------------------------------------------------------------------ page: record & methods
+  const RX = {
+    en: { live_t: "Frozen live record", live_s: "Every night the next trading day's 80% range is saved before the market opens and never edited. It is scored when EIA publishes the price.",
+          c_target: "Trading day", c_range: "80% range", c_actual: "Actual", c_hit: "Inside?", pending: "waiting for EIA", holiday: "no trading", sum: "{k} of {n} inside the range",
+          mon_t: "Frozen monthly estimates", mon_s: "When a month is over but the province has not published it yet, our estimate is frozen. It is scored when the official number comes out (about two months later).",
+          c_month: "Month", c_wcs: "WCS estimate (80%)", c_gas: "Alberta gas estimate (80%)", none: "Nothing settled yet.",
+          bt_t: "Back-test by year", bt_s: "Every year since 2012, replayed with only the data available at the time.",
+          cov_t: "How often the 80% range held the price (3 trading days ahead)", ours: "EWMA range (ours)", fixed: "fixed long-run volatility", target: "target 80%",
+          now_t: "Alberta estimate error two months ahead, by year", now_wcs: "WCS: average miss, US$/bbl", now_gas: "Alberta gas: average miss, %", naive: "copy the last official number",
+          m_t: "Method and honesty", m: [
+            "<b>Data.</b> WTI and Henry Hub daily spot prices from the U.S. Energy Information Administration (published 2–3 trading days late); USD/CAD from the Bank of Canada; WCS and the Alberta gas price from the Government of Alberta's Economic Dashboard (monthly, about two months late).",
+            "<b>What is frozen, when.</b> The nightly run at about 00:10 Mountain time saves the range for the trading day that is starting. Monthly estimates are saved once a month has ended. Frozen files are never edited; they are public in the project's GitHub repository (data/oilgas/).",
+            "<b>No look-ahead.</b> Every back-test number on this site is made with only the data that existed at the time — the same code path as the live forecast.",
+            "<b>What we do not claim.</b> We do not forecast direction: tested on 15 years of data, no simple model beats \u201ctomorrow = today\u201d for the middle of the range. Daily WCS and AECO prices are sold commercially, so Alberta's own prices are estimated monthly, not daily.",
+            "<b>Known weak spots.</b> Henry Hub spot can jump tenfold in a cold snap; the range widens only after the first jump. U.S. holidays have no price; those frozen days are dropped, not counted as hits." ] },
+    zh: { live_t: "实盘冻结记录", live_s: "每天晚上在开盘前把下一个交易日的 80% 区间存档，之后不改。等 EIA 公布价格后打分。",
+          c_target: "交易日", c_range: "80% 区间", c_actual: "实际", c_hit: "命中？", pending: "等 EIA 公布", holiday: "休市", sum: "{n} 个里 {k} 个落在区间内",
+          mon_t: "冻结的月度估算", mon_s: "一个月过完但省政府还没公布时，把我们的估算冻结存档。等官方数字出来（大约两个月后）再打分。",
+          c_month: "月份", c_wcs: "WCS 估算（80%）", c_gas: "阿省气价估算（80%）", none: "还没有可以打分的记录。",
+          bt_t: "按年份的回测", bt_s: "2012 年以来每一年，都只用当时能拿到的数据重新跑一遍。",
+          cov_t: "80% 区间命中价格的比例（提前 3 个交易日）", ours: "EWMA 区间（我们的）", fixed: "固定长期波动率", target: "目标 80%",
+          now_t: "提前两个月估算阿尔伯塔价格的误差，按年份", now_wcs: "WCS：平均偏差，美元/桶", now_gas: "阿省气价：平均偏差，%", naive: "照抄最新官方数字",
+          m_t: "方法与诚实", m: [
+            "<b>数据。</b>WTI 和 Henry Hub 每日现货价来自美国能源信息署 EIA（晚 2–3 个交易日公布）；美元兑加元汇率来自加拿大央行；WCS 和阿尔伯塔气价来自阿尔伯塔政府经济仪表盘（按月，大约晚两个月）。",
+            "<b>什么时候冻结什么。</b>每晚山地时间 00:10 左右，存下当天开始的交易日的区间；月度估算在那个月结束后存下。冻结文件从不修改，公开在项目的 GitHub 仓库（data/oilgas/）。",
+            "<b>不偷看未来。</b>网站上每个回测数字，都只用当时已有的数据，和实盘预测走的是同一套代码。",
+            "<b>我们不声称什么。</b>我们不预测涨跌方向：用 15 年数据检验，没有哪个简单模型能在区间中间值上赢过“明天 = 今天”。每日 WCS 和 AECO 价格是收费数据，所以阿尔伯塔本地价格只能按月估算，做不到按天。",
+            "<b>已知的弱点。</b>Henry Hub 现货在寒潮里可能一下涨十倍，区间要等第一次跳涨之后才会变宽。美国节假日没有价格，那些冻结的日子直接去掉，不算命中。" ] },
+  };
+  const rt = (k, v) => { let s = RX[lang][k]; if (v) Object.entries(v).forEach(([a, b]) => (s = s.split("{" + a + "}").join(b))); return s; };
+  function record() {
+    const ok = "✓", no = "✗";
+    // live daily tables
+    const c1 = el("div", "og-card og-top");
+    c1.innerHTML = `<div class="og-kick">${t("d_kick")}</div><h3>${rt("live_t")}</h3><p class="og-sub">${rt("live_s")}</p>`;
+    const grid = el("div", "og-grid");
+    ["wti", "hh"].forEach((c) => {
+      const L = D.daily[c].live, dp = 2;
+      const rows = L.rows.slice().reverse().slice(0, 30).map((r) => `<tr><td>${dlabel(r.target)}</td><td>${fmt(r.p10, dp)} – ${fmt(r.p90, dp)}</td>
+        <td>${r.actual == null ? "–" : fmt(r.actual, dp)}</td><td class="${r.hit === 1 ? "g" : r.hit === 0 ? "r" : ""}">${r.hit === 1 ? ok : r.hit === 0 ? no : r.hit === -1 ? rt("holiday") : rt("pending")}</td></tr>`).join("");
+      const box = el("div", "og-tbl");
+      box.innerHTML = `<h4>${c === "wti" ? "WTI" : "Henry Hub"} <small>${L.n ? rt("sum", { k: L.hits, n: L.n }) : ""}</small></h4>
+        <table><thead><tr><th>${rt("c_target")}</th><th>${rt("c_range")}</th><th>${rt("c_actual")}</th><th>${rt("c_hit")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+      grid.appendChild(box);
+    });
+    c1.appendChild(grid); root.appendChild(c1);
+    // monthly frozen
+    const F = D.monthly.frozen || [];
+    const c2 = el("div", "og-card og-ab");
+    const mrows = F.slice().reverse().map((r) => `<tr><td>${mlabel(r.month)}</td>
+      <td>${fmt(r.wcs, 2)} <small>(${fmt(r.wcs_lo, 2)}–${fmt(r.wcs_hi, 2)})</small></td><td>${r.wcs_actual == null ? rt("pending").replace("EIA", lang === "zh" ? "省政府" : "Alberta") : fmt(r.wcs_actual, 2) + " " + (r.wcs_hit ? ok : no)}</td>
+      <td>${fmt(r.gas, 2)} <small>(${fmt(r.gas_lo, 2)}–${fmt(r.gas_hi, 2)})</small></td><td>${r.gas_actual == null ? "–" : fmt(r.gas_actual, 2) + " " + (r.gas_hit ? ok : no)}</td></tr>`).join("");
+    c2.innerHTML = `<div class="og-kick">${t("m_kick")}</div><h3>${rt("mon_t")}</h3><p class="og-sub">${rt("mon_s")}</p>
+      <div class="og-tbl"><table><thead><tr><th>${rt("c_month")}</th><th>${rt("c_wcs")}</th><th>${rt("c_actual")}</th><th>${rt("c_gas")}</th><th>${rt("c_actual")}</th></tr></thead>
+      <tbody>${mrows || `<tr><td colspan="5">${rt("none")}</td></tr>`}</tbody></table></div>`;
+    root.appendChild(c2);
+    // back-test by year
+    const c3 = el("div", "og-card");
+    c3.innerHTML = `<h3>${rt("bt_t")}</h3><p class="og-sub">${rt("bt_s")}</p>`;
+    const teal = css("--teal", "#0f97a6"), neu = css("--neutral", "#a2a7b3"), amber = css("--amber", "#e39b0b");
+    const mk = [];
+    ["wti", "hh"].forEach((c) => { const [w, cv] = canvas(220); c3.appendChild(el("h4", "og-h", `${c === "wti" ? "WTI" : "Henry Hub"} · ${rt("cov_t")}`)); c3.appendChild(w); mk.push([c, cv]); });
+    const [w5, c5] = canvas(220); c3.appendChild(el("h4", "og-h", `${rt("now_t")} · ${rt("now_wcs")}`)); c3.appendChild(w5);
+    const [w6, c6] = canvas(220); c3.appendChild(el("h4", "og-h", `${rt("now_t")} · ${rt("now_gas")}`)); c3.appendChild(w6);
+    root.appendChild(c3);
+    mk.forEach(([c, cv]) => {
+      const B = D.daily[c].backtest.by_year, o = base();
+      o.scales.y.min = 50; o.scales.y.max = 100; o.scales.y.ticks.callback = (v) => v + "%";
+      charts["cov" + c] = new Chart(cv, { data: { labels: B.map((b) => b.y), datasets: [
+        { type: "bar", label: rt("ours"), data: B.map((b) => b.cover), backgroundColor: teal, borderRadius: 3 },
+        { type: "bar", label: rt("fixed"), data: B.map((b) => b.cover_fixed), backgroundColor: neu, borderRadius: 3 },
+        { type: "line", label: rt("target"), data: B.map(() => 80), borderColor: amber, borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 },
+      ] }, options: o });
+    });
+    [["wcs_by_year", c5], ["gas_by_year", c6]].forEach(([k, cv]) => {
+      const B = D.monthly.backtest[k], o = base();
+      charts[k] = new Chart(cv, { type: "bar", data: { labels: B.map((b) => b.y), datasets: [
+        { label: rt("ours"), data: B.map((b) => b.ours), backgroundColor: amber, borderRadius: 3 },
+        { label: rt("naive"), data: B.map((b) => b.naive), backgroundColor: neu, borderRadius: 3 },
+      ] }, options: o });
+    });
+    // method
+    const c4 = el("div", "og-card");
+    c4.innerHTML = `<h3>${rt("m_t")}</h3><ul class="og-list">${RX[lang].m.map((x) => `<li>${x}</li>`).join("")}</ul>
+      <p class="og-src">${t("src", { d: D.sources.daily, m: D.sources.monthly })}</p>`;
+    root.appendChild(c4);
+  }
+
+  // ------------------------------------------------------------------ page: oil & gas math lab
+  const LX = {
+    en: { e1_t: "1 · How much memory should volatility have?", e1_s: "Drag λ. A small λ forgets fast and reacts to every jolt; a λ near 1 barely moves. The coverage line shows how often the 3-day 80% range held the WTI price over the last five years.",
+          lam: "decay λ", hl: "half-life", days: "trading days", cov: "coverage", vol: "annualized volatility %", e1_r: "With λ = {l}: the range held the price on <b>{c}%</b> of days (target 80%).",
+          e2_t: "2 · Mean reversion: simulate the discount", e2_s: "An AR(1) / Ornstein–Uhlenbeck path. Start the discount far from its usual level and watch it come back. Defaults are the values fitted to WCS.",
+          mu: "long-run level μ", phi: "persistence φ", sig: "monthly shock σ", d0: "start D₀", again: "Simulate again", months: "months ahead",
+          mean: "expected path", band: "80% band", path: "simulated paths", e2_r: "Half-life <b>{h}</b> months. Long-run 80% band: <b>{a} – {b}</b>.",
+          e3_t: "3 · Why the range grows like √h", e3_s: "Independent daily shocks add their variances, so h days ahead the spread is σ√h. In dollars the range is longer on the upside, because it is symmetric in logs.",
+          sd: "daily volatility σ", hz: "horizon h (trading days)", up: "upper", lo: "lower", e3_r: "{h} days ahead from US${p}: <b>US${a} – US${b}</b> (down {d}, up {u}).", price: "WTI US$/bbl" },
+    zh: { e1_t: "1 · 波动率该有多长的记性？", e1_s: "拖动 λ。λ 小，忘得快，每一下抖动都反应很大；λ 接近 1，几乎不动。命中率表示最近五年里，提前 3 天的 80% 区间命中 WTI 价格的比例。",
+          lam: "衰减系数 λ", hl: "半衰期", days: "个交易日", cov: "命中率", vol: "年化波动率 %", e1_r: "λ = {l} 时：区间命中了 <b>{c}%</b> 的交易日（目标 80%）。",
+          e2_t: "2 · 均值回归：模拟价差", e2_s: "一条 AR(1)／Ornstein–Uhlenbeck 路径。让价差从远离平常水平的地方出发，看它怎么回来。默认值就是用 WCS 拟合出来的参数。",
+          mu: "长期水平 μ", phi: "持续性 φ", sig: "每月冲击 σ", d0: "起点 D₀", again: "再模拟一次", months: "往后几个月",
+          mean: "期望路径", band: "80% 区间", path: "模拟路径", e2_r: "半衰期 <b>{h}</b> 个月。长期 80% 区间：<b>{a} – {b}</b>。",
+          e3_t: "3 · 为什么区间按 √h 变宽", e3_s: "每天的冲击相互独立，方差相加，所以 h 天后的离散程度是 σ√h。换成美元，上面比下面长，因为区间在对数上对称。",
+          sd: "日波动率 σ", hz: "预测天数 h（交易日）", up: "上沿", lo: "下沿", e3_r: "从 {p} 美元出发，{h} 天后：<b>{a} – {b} 美元</b>（向下 {d}，向上 {u}）。", price: "WTI 美元/桶" },
+  };
+  const lt = (k, v) => { let s = LX[lang][k]; if (v) Object.entries(v).forEach(([a, b]) => (s = s.split("{" + a + "}").join(b))); return s; };
+  function slider(label, min, max, step, val, onInput, show) {
+    const w = el("label", "og-sl");
+    w.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><b></b>`;
+    const inp = w.querySelector("input"), out = w.querySelector("b");
+    const upd = () => { out.textContent = show ? show(+inp.value) : inp.value; onInput(+inp.value); };
+    inp.addEventListener("input", upd); setTimeout(upd, 0); return w;
+  }
+  function lab() {
+    const teal = css("--teal", "#0f97a6"), amber = css("--amber", "#e39b0b"), ink = css("--price", "#15213a"), neu = css("--neutral", "#a2a7b3");
+    // ---- 1 EWMA
+    const P = D.daily.wti.lab, lp = P.values.map(Math.log), r = lp.map((v, i) => (i ? v - lp[i - 1] : 0));
+    const c1 = el("div", "og-card og-top");
+    c1.innerHTML = `<h3>${lt("e1_t")}</h3><p class="og-sub">${lt("e1_s")}</p><div class="og-eq">${tex(R`$$\sigma_t^2=\lambda\,\sigma_{t-1}^2+(1-\lambda)\,r_t^2,\qquad L_{1/2}=\frac{\ln 0.5}{\ln\lambda}$$`)}</div>`;
+    const ctl1 = el("div", "og-ctl"), res1 = el("p", "og-res"); c1.appendChild(ctl1);
+    const [w1, cv1] = canvas(240); c1.appendChild(w1); c1.appendChild(res1); root.appendChild(c1);
+    charts.e1 = new Chart(cv1, { type: "line", data: { labels: P.dates, datasets: [{ label: lt("vol"), data: [], borderColor: amber, borderWidth: 1.4, pointRadius: 0 }] }, options: base() });
+    ctl1.appendChild(slider(lt("lam"), 0.8, 0.995, 0.005, 0.94, (lam) => {
+      let v = r.slice(1, 21).reduce((a, x) => a + x * x, 0) / 20; const vol = [], H = 3, z = 1.2816; let hit = 0, n = 0;
+      for (let i = 0; i < r.length; i++) { if (i) v = lam * v + (1 - lam) * r[i] * r[i]; vol.push(i < 21 ? null : +(Math.sqrt(v * 252) * 100).toFixed(1));
+        if (i >= 21 && i + H < lp.length) { n++; if (Math.abs(lp[i + H] - lp[i]) < z * Math.sqrt(v * H)) hit++; } }
+      charts.e1.data.datasets[0].data = vol; charts.e1.update("none");
+      res1.innerHTML = lt("e1_r", { l: lam.toFixed(3), c: (100 * hit / n).toFixed(1) }) + ` · ${lt("hl")} ${(Math.log(0.5) / Math.log(lam)).toFixed(1)} ${lt("days")}`;
+    }, (x) => x.toFixed(3)));
+    // ---- 2 OU simulation
+    const dm = D.monthly.diff_model, st = { mu: dm.mu, phi: dm.phi, sig: dm.sd_resid || 4, d0: 40, seed: 1 };
+    const c2 = el("div", "og-card og-ab");
+    c2.innerHTML = `<h3>${lt("e2_t")}</h3><p class="og-sub">${lt("e2_s")}</p><div class="og-eq">${tex(R`$$D_{t+1}-\mu=\varphi\,(D_t-\mu)+\sigma\,\varepsilon_{t+1},\qquad \mathbb E[D_{t+L}]=\mu+\varphi^L(D_0-\mu),\qquad \operatorname{Var}[D_{t+L}]=\sigma^2\,\frac{1-\varphi^{2L}}{1-\varphi^2}$$`)}</div>`;
+    const ctl2 = el("div", "og-ctl"), res2 = el("p", "og-res"); c2.appendChild(ctl2);
+    const [w2, cv2] = canvas(280); c2.appendChild(w2); c2.appendChild(res2); root.appendChild(c2);
+    const T = 24, labels = [...Array(T + 1).keys()];
+    charts.e2 = new Chart(cv2, { type: "line", data: { labels, datasets: [] }, options: Object.assign(base(), { plugins: { legend: { display: false } } }) });
+    const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const gauss = (u) => { const a = u(), b = u(); return Math.sqrt(-2 * Math.log(a + 1e-12)) * Math.cos(2 * Math.PI * b); };
+    function sim() {
+      const u = rng(st.seed * 7919 + 13), ds = [];
+      for (let k = 0; k < 12; k++) { let d = st.d0; const path = [d]; for (let t2 = 1; t2 <= T; t2++) { d = st.mu + st.phi * (d - st.mu) + st.sig * gauss(u); path.push(+d.toFixed(2)); }
+        ds.push({ data: path, borderColor: "rgba(15,151,166,.28)", borderWidth: 1, pointRadius: 0 }); }
+      const mean = labels.map((L) => st.mu + Math.pow(st.phi, L) * (st.d0 - st.mu));
+      const sd = labels.map((L) => st.sig * Math.sqrt(st.phi < 1 ? (1 - Math.pow(st.phi, 2 * L)) / (1 - st.phi * st.phi) : L));
+      ds.push({ data: mean.map((m, i) => +(m + 1.2816 * sd[i]).toFixed(2)), borderColor: amber, borderDash: [4, 4], borderWidth: 1.2, pointRadius: 0 });
+      ds.push({ data: mean.map((m, i) => +(m - 1.2816 * sd[i]).toFixed(2)), borderColor: amber, borderDash: [4, 4], borderWidth: 1.2, pointRadius: 0 });
+      ds.push({ data: mean.map((m) => +m.toFixed(2)), borderColor: ink, borderWidth: 2.5, pointRadius: 0 });
+      charts.e2.data.datasets = ds; charts.e2.update("none");
+      const sInf = st.sig / Math.sqrt(Math.max(1e-6, 1 - st.phi * st.phi));
+      res2.innerHTML = lt("e2_r", { h: st.phi > 0 ? (Math.log(0.5) / Math.log(st.phi)).toFixed(1) : "0", a: fmt(st.mu - 1.2816 * sInf, 1), b: fmt(st.mu + 1.2816 * sInf, 1) })
+        + ` <span class="og-leg"><i style="background:${ink}"></i>${lt("mean")} <i style="background:${amber}"></i>${lt("band")} <i style="background:rgba(15,151,166,.5)"></i>${lt("path")}</span>`;
+    }
+    ctl2.appendChild(slider(lt("mu"), 0, 40, 0.5, st.mu, (v) => { st.mu = v; sim(); }, (x) => x.toFixed(1)));
+    ctl2.appendChild(slider(lt("phi"), 0, 0.99, 0.01, st.phi, (v) => { st.phi = v; sim(); }, (x) => x.toFixed(2)));
+    ctl2.appendChild(slider(lt("sig"), 0, 10, 0.1, st.sig, (v) => { st.sig = v; sim(); }, (x) => x.toFixed(1)));
+    ctl2.appendChild(slider(lt("d0"), 0, 60, 0.5, st.d0, (v) => { st.d0 = v; sim(); }, (x) => x.toFixed(1)));
+    const again = el("button", "og-btn", lt("again")); again.type = "button"; again.addEventListener("click", () => { st.seed++; sim(); }); ctl2.appendChild(again);
+    // ---- 3 sqrt(h)
+    const p0 = D.daily.wti.last, s3 = { sd: (D.daily.wti.sigma_daily || 0.02) * 100, h: 5 };
+    const c3 = el("div", "og-card");
+    c3.innerHTML = `<h3>${lt("e3_t")}</h3><p class="og-sub">${lt("e3_s")}</p><div class="og-eq">${tex(R`$$\operatorname{Var}\Big(\sum_{k=1}^{h} r_{t+k}\Big)=h\,\sigma^2\quad\Longrightarrow\quad \big[P_t e^{-z\sigma\sqrt h},\;P_t e^{z\sigma\sqrt h}\big],\ z=1.2816$$`)}</div>`;
+    const ctl3 = el("div", "og-ctl"), res3 = el("p", "og-res"); c3.appendChild(ctl3);
+    const [w3, cv3] = canvas(240); c3.appendChild(w3); c3.appendChild(res3); root.appendChild(c3);
+    const H3 = [...Array(21).keys()];
+    charts.e3 = new Chart(cv3, { type: "line", data: { labels: H3, datasets: [] }, options: base() });
+    function sq() {
+      const s = s3.sd / 100, up = H3.map((h) => +(p0 * Math.exp(1.2816 * s * Math.sqrt(h))).toFixed(2)), lo = H3.map((h) => +(p0 * Math.exp(-1.2816 * s * Math.sqrt(h))).toFixed(2));
+      charts.e3.data.datasets = [
+        { label: lt("up"), data: up, borderColor: teal, backgroundColor: "rgba(15,151,166,.12)", fill: "+1", pointRadius: H3.map((h) => (h === s3.h ? 5 : 0)), borderWidth: 2 },
+        { label: lt("lo"), data: lo, borderColor: teal, pointRadius: H3.map((h) => (h === s3.h ? 5 : 0)), borderWidth: 2 },
+        { label: lt("price"), data: H3.map(() => p0), borderColor: neu, borderDash: [5, 4], pointRadius: 0, borderWidth: 1 }];
+      charts.e3.update("none");
+      const a = lo[s3.h], b = up[s3.h];
+      res3.innerHTML = lt("e3_r", { h: s3.h, p: fmt(p0, 2), a: fmt(a, 2), b: fmt(b, 2), d: fmt(p0 - a, 2), u: fmt(b - p0, 2) });
+    }
+    ctl3.appendChild(slider(lt("sd"), 0.5, 8, 0.1, +s3.sd.toFixed(1), (v) => { s3.sd = v; sq(); }, (x) => x.toFixed(1) + "%"));
+    ctl3.appendChild(slider(lt("hz"), 1, 20, 1, s3.h, (v) => { s3.h = v; sq(); }));
+  }
+
   function render() {
     Object.values(charts).forEach((c) => c.destroy()); charts = {}; root.innerHTML = "";
-    const tabs = el("div", "og-tabs");
-    [["oil", t("tab_oil")], ["gas", t("tab_gas")]].forEach(([k, s]) => {
-      const b = el("button", k === tab ? "on" : "", s); b.type = "button"; b.setAttribute("aria-pressed", k === tab);
-      b.addEventListener("click", () => { if (tab !== k) { tab = k; render(); } }); tabs.appendChild(b);
-    });
-    root.appendChild(tabs);
-    if (tab === "oil") { daily("wti"); monthly("oil"); } else { daily("hh"); monthly("gas"); }
+    if (view === "oil") { daily("wti"); monthly("oil"); }
+    else if (view === "gas") { daily("hh"); monthly("gas"); }
+    else if (view === "record") record();
+    else lab();
   }
   function load(url) { return D ? Promise.resolve(D) : fetch(url || "data/oilgas.json").then((r) => r.json()).then((d) => (D = d)); }
 
   window.OilGas = {
     init(target, o) {
-      root = target; lang = (o && o.lang) || "en"; root.classList.add("og-root");
-      if (/(^|#)gas\b/.test(location.hash)) tab = "gas";
+      root = target; lang = (o && o.lang) || "en"; view = (o && o.view) || "oil"; root.classList.add("og-root");
       return load(o && o.dataUrl).then(render).catch((e) => { root.textContent = "Could not load oil & gas data (" + e.message + ")"; });
     },
     setLang(l) { lang = l; if (D && root) render(); },
