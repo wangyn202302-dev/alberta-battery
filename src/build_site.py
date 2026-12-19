@@ -261,7 +261,7 @@ def monthly(days, clock):
 
 # ================================================================ v2 interactive modules
 MODULES = ("sizer", "live", "story")
-EXTRA_MODULES = ("mathnotes", "markets")      # v3: "the math behind it" panels
+EXTRA_MODULES = ("mathnotes", "markets", "tomorrow")      # v3: "the math behind it" panels
 MOD_DIR = os.path.join(ROOT, "src", "site_modules")
 
 
@@ -286,6 +286,10 @@ def add_modules(out, paper_dir, html=""):
         for ext in ("js", "css"):
             shutil.copyfile(os.path.join(ml, f"mathlab.{ext}"), os.path.join(out, "site_modules", f"mathlab.{ext}"))
         shutil.copyfile(os.path.join(ml, "data", "mathlab.json"), os.path.join(out, "data", "mathlab.json"))
+    if "site_modules/tomorrow.js" in html:
+        import build_tomorrow_data as btd                # noqa: E402
+        tm = btd.write(out, paper_dir if os.path.isabs(paper_dir) else os.path.join(ROOT, paper_dir))
+        print(f"tomorrow.json: next {tm['next']['date']} ({tm['next']['source']}), track {tm['stats']['n']} days, MAE {tm['stats']['mae']}")
     if "site_modules/markets.js" in html:
         shutil.copyfile(os.path.join(MOD_DIR, "data", "markets.json"), os.path.join(out, "data", "markets.json"))
     for f in ("sizer.json", "story.json"):
@@ -303,6 +307,7 @@ def add_modules(out, paper_dir, html=""):
 # One template -> index.html (landing: hero, stats, cards) + one page per topic.
 # Every page carries the same JS; sections that do not belong to a page are hidden by CSS.
 PAGES = [  # (file stem, sections shown)
+    ("tomorrow", ["tomorrow"]),
     ("story", ["problem", "story"]),
     ("data", ["data"]),
     ("sizer", ["sizer"]),
@@ -333,12 +338,12 @@ def make_pages(out, html):
     cards = []
     for a, href in links:
         sec = href.split("#")[-1].replace(".html", "") if "#" in href else href.replace(".html", "")
-        if href == "story.html#story":           # the problem card already opens story.html
+        if href in ("story.html#story", "tomorrow.html"):   # problem card opens story.html; tomorrow has the teaser
             continue
         cards.append(a.replace('<a href=', '<a class="hp-card" href=', 1).replace(' style="--i:', ' data-i="')
                      .replace('href="story.html#problem"', 'href="story.html"'))
     home = ('<section id="home"><div class="wrap"><div class="reveal"><h2 data-i18n="hp_t"></h2>'
-            '<p class="prose" data-i18n="hp_s"></p></div><div class="hp-grid">' + "".join(cards) + "</div></div></section>\n")
+            '<p class="prose" data-i18n="hp_s"></p></div><div id="tmTeaser"></div><div class="hp-grid">' + "".join(cards) + "</div></div></section>\n")
     html = html.replace("<main>", "<main>\n" + home, 1)
     secs = [sec for _, ss in PAGES for sec in ss]
     order = [stem for stem, _ in PAGES]
