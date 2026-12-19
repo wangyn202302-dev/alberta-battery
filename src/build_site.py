@@ -368,7 +368,7 @@ def make_pages(out, html):
         cards.append(a.replace('<a href=', '<a class="hp-card" href=', 1).replace(' style="--i:', ' data-i="')
                      .replace('href="story.html#problem"', 'href="story.html"'))
     home = ('<section id="home"><div class="wrap"><div class="reveal"><h2 data-i18n="hp_t"></h2>'
-            '<p class="prose" data-i18n="hp_s"></p></div><div id="tmTeaser"></div><div class="hp-grid">' + "".join(cards) + "</div></div></section>\n")
+            '<p class="prose" data-i18n="hp_s"></p></div><div id="tmTeaser"></div><div class=\"hp-why reveal\"><h3 data-i18n=\"why_t\"></h3><div class=\"hp-why-grid\"><div><b data-i18n=\"why1_t\"></b><p data-i18n=\"why1_p\"></p></div><div><b data-i18n=\"why2_t\"></b><p data-i18n=\"why2_p\"></p></div><div><b data-i18n=\"why3_t\"></b><p data-i18n=\"why3_p\"></p></div><div><b data-i18n=\"why4_t\"></b><p data-i18n=\"why4_p\"></p></div></div></div><div class="hp-grid">' + "".join(cards) + "</div></div></section>\n")
     html = html.replace("<main>", "<main>\n" + home, 1)
     secs = [sec for _, ss in PAGES for sec in ss]
     order = [stem for stem, _ in PAGES]

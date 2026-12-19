@@ -428,6 +428,15 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 #lab .ml-top { display: none; }
 /* ---- multi-page: home cards, breadcrumb, prev/next ---- */
 #home { padding-top: 64px; }
+.hp-why { margin-top: 30px; }
+.hp-why h3 { font-size: 20px; margin: 0 0 14px; }
+.hp-why-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 980px) { .hp-why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .hp-why-grid { grid-template-columns: 1fr; } }
+.hp-why-grid > div { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+  border-top: 3px solid var(--accent); }
+.hp-why-grid b { display: block; font-size: 15.5px; margin-bottom: 6px; }
+.hp-why-grid p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-2); }
 .hp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 26px; }
 @media (max-width: 980px) { .hp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .hp-grid { grid-template-columns: 1fr; } }
@@ -718,6 +727,11 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 const T = {
 zh: {
   brand: "Chinook Forecast", home: "首页", prev: "上一页", next: "下一页",
+  why_t: "这里有什么不一样",
+  why1_t: "预测先冻结，再对答案", why1_p: "每天 00:10 左右把当天的预测存档，之后不改。第二天拿真实电价打分，最近两周的误差都公开在明日电价页。",
+  why2_t: "不只给一个数，还给尖峰概率", why2_p: "阿尔伯塔电价偶尔会冲到每 MWh 几百加元。这里单独估计出现尖峰的概率，并用一句话说明哪几个小时便宜、哪几个小时贵。",
+  why3_t: "数学全部摊开", why3_p: "线性规划、滚动优化、随机规划、自助法区间，每一步都在页面上推导，可以拖滑块看结果怎么变；代码放在 GitHub。",
+  why4_t: "把预测变成决定", why4_p: "预测之外，还算一块电网电池按它充放电能赚多少、离“事先知道全天电价”的上限差多少，以及电池该做多大。",
   hp_t: "从哪里开始看", hp_s: "每张卡片是一个独立页面。想先看个大概，从“问题”开始；想直接动手，去“数学实验室”或“设计电池”。",
   nav1: "问题", nav_story: "一天的故事", nav2: "数据", nav_sizer: "设计电池", nav3: "历程", nav4: "关键因素", nav5: "实盘测试", nav6: "方法与诚实",
   menu: "菜单", close: "关闭", top: "回到顶部", menu_title: "目录", menu_hint: "十个部分：每一节末尾都有“背后的数学”，后面是北美市场和数学实验室。",
@@ -860,6 +874,11 @@ zh: {
 },
 en: {
   brand: "Chinook Forecast", home: "Home", prev: "Previous", next: "Next",
+  why_t: "What makes this different",
+  why1_t: "Frozen first, scored later", why1_p: "Each day's forecast is saved around 00:10 and never edited. The next day it is scored against actual prices, and the last two weeks of errors are public on the forecast page.",
+  why2_t: "A spike chance, not just a number", why2_p: "Alberta prices sometimes jump to hundreds of dollars per MWh. The forecast estimates the chance of a spike and says in one line which hours are cheap and which are expensive.",
+  why3_t: "All the math in the open", why3_p: "Linear programming, rolling MPC, stochastic programming and bootstrap intervals are derived on the page, with sliders to see how results move. The code is on GitHub.",
+  why4_t: "From forecast to decision", why4_p: "Beyond the forecast: what a grid battery would earn by following it, how close that gets to the perfect-foresight maximum, and how big the battery should be.",
   hp_t: "Where to start", hp_s: "Each card opens its own page. For the big picture start with “The problem”; to play, jump to the Math Lab or the battery designer.",
   nav1: "Problem", nav_story: "Story", nav2: "Data", nav_sizer: "Sizer", nav3: "Journey", nav4: "What matters", nav5: "Live test", nav6: "Methods",
   menu: "Menu", close: "Close", top: "Back to top", menu_title: "Contents", menu_hint: "Ten sections — each ends with “the math behind it”, then North America and the Math Lab.",
