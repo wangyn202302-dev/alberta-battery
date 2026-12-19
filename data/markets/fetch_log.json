@@ -1,0 +1,144 @@
+{
+ "alberta": {
+  "status": "ok",
+  "rows": 17180,
+  "first": "2025-01-01 07:00:00Z",
+  "last": "2026-12-18 05:00:00Z",
+  "note": "existing project file data/pool_price.csv"
+ },
+ "commodities": {
+  "status": "ok",
+  "rows": 2028,
+  "series": {
+   "AB_gas_ref_monthly": [
+    "2025-01-01",
+    "2026-10-01",
+    22
+   ],
+   "Brent_spot": [
+    "2025-01-02",
+    "2026-12-15",
+    496
+   ],
+   "HenryHub_spot": [
+    "2025-01-02",
+    "2026-12-15",
+    487
+   ],
+   "USDCAD": [
+    "2025-01-02",
+    "2026-12-18",
+    491
+   ],
+   "WCS_monthly_AB": [
+    "2025-01-01",
+    "2026-10-01",
+    22
+   ],
+   "WTI_monthly_AB": [
+    "2025-01-01",
+    "2026-10-01",
+    22
+   ],
+   "WTI_spot": [
+    "2025-01-02",
+    "2026-12-15",
+    488
+   ]
+  }
+ },
+ "ice": {
+  "status": "failed",
+  "error": "ValueError('No objects to concatenate')",
+  "when": "2026-12-18T20:49:06"
+ },
+ "ontario": {
+  "status": "ok",
+  "rows": 5088,
+  "first": "2025-01-01 05:00:00Z",
+  "last": "2026-12-20 04:00:00Z",
+  "note": "HOEP to 2025-04-30 + DA OZP for the rolling ~90-day IESO window; GAP 2025-05-01..(first listed OZP day)"
+ },
+ "nyiso": {
+  "status": "ok",
+  "rows": 17204,
+  "first": "2025-01-01 05:00:00Z",
+  "last": "2026-12-19 04:00:00Z",
+  "note": ""
+ },
+ "quebec": {
+  "status": "ok",
+  "rows": 17204,
+  "first": "2025-01-01 05:00:00Z",
+  "last": "2026-12-19 04:00:00Z",
+  "note": "proxy: Qu\u00e9bec has no wholesale spot market; NYISO price at the Hydro-Qu\u00e9bec interface"
+ },
+ "ontario_nyiso_proxy": {
+  "status": "ok",
+  "rows": 17204,
+  "first": "2025-01-01 05:00:00Z",
+  "last": "2026-12-19 04:00:00Z",
+  "note": "US-side price at the Ontario interface; NOT the Ontario price, only fills the IESO gap shape"
+ },
+ "ice_hubs_daily": {
+  "status": "ok",
+  "rows": 2472,
+  "first": "2024-12-27",
+  "last": "2026-12-09",
+  "hubs": [
+   "Indiana Hub RT Peak",
+   "Mid C Peak",
+   "NP15 EZ Gen DA LMP Peak",
+   "Nepool MH DA LMP Peak",
+   "PJM WH Real Time Peak",
+   "Palo Verde Peak",
+   "SP15 EZ Gen DA LMP Peak"
+  ]
+ },
+ "caiso": {
+  "status": "ok",
+  "rows": 17037,
+  "first": "2025-01-01 08:00:00Z",
+  "last": "2026-12-19 04:00:00Z",
+  "note": ""
+ },
+ "bc": {
+  "status": "ok",
+  "rows": 17037,
+  "first": "2025-01-01 08:00:00Z",
+  "last": "2026-12-19 04:00:00Z",
+  "note": "proxy: BC has no wholesale spot market; WEIM imbalance price at BC Hydro ELAP"
+ },
+ "ercot": {
+  "status": "ok",
+  "rows": 17064,
+  "first": "2025-01-01 06:00:00Z",
+  "last": "2026-12-13 05:00:00Z",
+  "note": ""
+ },
+ "miso": {
+  "status": "ok",
+  "rows": 17184,
+  "first": "2025-01-01 05:00:00Z",
+  "last": "2026-12-18 04:00:00Z",
+  "note": ""
+ },
+ "isone": {
+  "status": "ok",
+  "rows": 17184,
+  "first": "2025-01-01 05:00:00Z",
+  "last": "2026-12-18 04:00:00Z",
+  "note": ""
+ },
+ "quebec_isone_hq": {
+  "status": "ok",
+  "rows": 17184,
+  "first": "2025-01-01 05:00:00Z",
+  "last": "2026-12-18 04:00:00Z",
+  "note": "ISO-NE price at the Hydro-Qu\u00e9bec Phase II interface (secondary Qu\u00e9bec proxy)"
+ },
+ "pjm": {
+  "status": "needs_free_key",
+  "note": "Data Miner 2 requires a free PJM account API key; daily ICE PJM West on-peak index available in ice_hubs_daily.csv"
+ }
+}

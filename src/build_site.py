@@ -3,6 +3,7 @@
     .venv/bin/python src/build_site.py                 # full build (re-runnable nightly)
     .venv/bin/python src/build_site.py --paper-dir data/paper_dryrun   # test the live-ledger section
     .venv/bin/python src/build_site.py --template src/site_template_v2.html --out site_v2   # v2 design preview
+    .venv/bin/python src/build_site.py --template src/site_template_v3.html --out site_v3   # v3 preview (drawer + math)
 
 Per-day schedules are recomputed with the project's own modules:
   * perfect foresight  = battery_lp.solve_day on the day's actual prices (SOC 10 -> 10 MWh)
@@ -260,11 +261,13 @@ def monthly(days, clock):
 
 # ================================================================ v2 interactive modules
 MODULES = ("sizer", "live", "story")
+EXTRA_MODULES = ("mathnotes", "markets")      # v3: "the math behind it" panels
 MOD_DIR = os.path.join(ROOT, "src", "site_modules")
 
 
-def add_modules(out, paper_dir):
-    """v2 template only: copy the sizer / live / story modules and their data next to index.html."""
+def add_modules(out, paper_dir, html=""):
+    """v2+ templates: copy the sizer / live / story modules and their data next to index.html.
+    Optional extra modules (EXTRA_MODULES) are copied only when the template references them."""
     import shutil
     sys.path.insert(0, MOD_DIR)
     import build_live_data as bld                       # noqa: E402
@@ -272,6 +275,19 @@ def add_modules(out, paper_dir):
     for m in MODULES:
         for ext in ("js", "css"):
             shutil.copyfile(os.path.join(MOD_DIR, f"{m}.{ext}"), os.path.join(out, "site_modules", f"{m}.{ext}"))
+    for m in EXTRA_MODULES:
+        for ext in ("js", "css"):
+            src = os.path.join(MOD_DIR, f"{m}.{ext}")
+            if f"site_modules/{m}.{ext}" in html and os.path.exists(src):
+                shutil.copyfile(src, os.path.join(out, "site_modules", f"{m}.{ext}"))
+    # Math Lab lives in its own folder (src/site_modules/mathlab/)
+    if "site_modules/mathlab.js" in html:
+        ml = os.path.join(MOD_DIR, "mathlab")
+        for ext in ("js", "css"):
+            shutil.copyfile(os.path.join(ml, f"mathlab.{ext}"), os.path.join(out, "site_modules", f"mathlab.{ext}"))
+        shutil.copyfile(os.path.join(ml, "data", "mathlab.json"), os.path.join(out, "data", "mathlab.json"))
+    if "site_modules/markets.js" in html:
+        shutil.copyfile(os.path.join(MOD_DIR, "data", "markets.json"), os.path.join(out, "data", "markets.json"))
     for f in ("sizer.json", "story.json"):
         shutil.copyfile(os.path.join(MOD_DIR, "data", f), os.path.join(out, "data", f))
     pdir = paper_dir if os.path.isabs(paper_dir) else os.path.join(ROOT, paper_dir)
@@ -319,8 +335,8 @@ def main():
         html = fh.read()
     with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(html.replace("{{BUILT}}", summary["built"]))
-    if os.path.basename(args.template).startswith("site_template_v2"):
-        add_modules(args.out, args.paper_dir)
+    if os.path.basename(args.template).startswith("site_template_v"):     # v2, v3, ... share the modules
+        add_modules(args.out, args.paper_dir, html)
     print(f"days: {len(days)} ({dlist[0]} .. {dlist[-1]}), champion days {len(ch_days)}; "
           f"schedules {t_days:.0f}s; total {time.time() - t0:.0f}s")
     print("check vs results/v7:", check)

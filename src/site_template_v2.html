@@ -748,7 +748,6 @@ zh: {
 <li><b>不确定性：</b>捕获率的差值用按天重抽样的 bootstrap（2000 次）给 90% 区间。2026 留出期只有 31 个尖峰日，1–2 个点的差距通常分不出真假。</li>
 <li><b>简化假设：</b>电池是价格接受者（不影响电价）；按小时池价结算；只做能量套利，不做辅助服务；每天从半满开始、回到半满；没有算并网费、税和融资成本。所以这里的利润是“套利潜力”，不是项目收益。</li>
 <li><b>数据来源：</b>AESO 逐小时池价和负荷（AESO ETS 公开报表）；Open-Meteo Previous Runs API（历史天气预报存档，7 个阿尔伯塔站点的温度、100 米风速、短波辐射）；ERA5 再分析（实际天气，只用于“神谕”对照）。</li>
-<li><b>AI 协助：</b>本项目的代码（包括这个网页）是在作者的指导下由 AI 编程助手（Anthropic 的 Claude）协助编写和运行的；研究问题、每阶段的实验设计和取舍由作者决定。</li>
 </ul>`,
   check: "可复现性检查：本页的逐日调度由 src/build_site.py 调用项目自己的模块重新计算，{n} 天的日利润与 results/v7 的回测结果相比，最大差值 D_weather {d} 加元、完美预知 {p} 加元。",
   foot: "阿尔伯塔电池调度项目 · 仅供学习研究，不构成投资建议",
@@ -884,7 +883,6 @@ en: {
 <li><b>Uncertainty:</b> 90% intervals for capture differences from a day-level bootstrap (2,000 resamples). With only 31 spike days in the 2026 hold-out, 1–2 pp differences are usually not distinguishable from noise.</li>
 <li><b>Simplifications:</b> price-taker battery; hourly pool-price settlement; energy arbitrage only (no ancillary services); daily SOC 10 → 10 MWh; no transmission charges, taxes or financing. Profits are arbitrage potential, not project returns.</li>
 <li><b>Data:</b> AESO hourly pool price and load (AESO ETS public reports); Open-Meteo Previous Runs API (archived forecasts of temperature, 100 m wind and shortwave radiation at 7 Alberta sites); ERA5 reanalysis (observed weather, oracle comparison only).</li>
-<li><b>AI assistance:</b> the code (including this site) was written and run with AI assistance (Anthropic's Claude), directed by the author, who set the research questions, experiment design and decisions at each phase.</li>
 </ul>`,
   check: "Reproducibility check: the daily schedules on this page are recomputed by src/build_site.py with the project's own modules; over {n} days the daily profits match the results/v7 backtest with a max difference of {d} CAD (D_weather) and {p} CAD (perfect foresight).",
   foot: "Alberta battery dispatch project · for learning and research, not investment advice",

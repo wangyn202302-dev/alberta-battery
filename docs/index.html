@@ -17,6 +17,9 @@
 <link rel="stylesheet" href="site_modules/story.css">
 <link rel="stylesheet" href="site_modules/sizer.css">
 <link rel="stylesheet" href="site_modules/live.css">
+<link rel="stylesheet" href="site_modules/mathnotes.css">
+<link rel="stylesheet" href="site_modules/markets.css">
+<link rel="stylesheet" href="site_modules/mathlab.css">
 <style>
 :root {
   color-scheme: light;
@@ -106,43 +109,73 @@ header.site .wrap { height: 100%; display: flex; align-items: center; gap: 18px;
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-family: var(--head-font);
   font-weight: 700; font-size: 17px; letter-spacing: -0.01em; white-space: nowrap; }
 .brand svg { flex: none; }
-nav.links { display: flex; gap: 2px; margin-left: 8px; }
-nav.links a { color: rgba(255,255,255,.72); text-decoration: none; font-size: 14.5px; padding: 6px 11px; border-radius: 99px;
-  transition: color .2s, background .2s; white-space: nowrap; }
-nav.links a:hover { color: #fff; background: rgba(255,255,255,.08); }
-nav.links a.active { color: var(--navy); background: var(--amber-glow); font-weight: 600; }
 .spacer { flex: 1; }
 .pill-btn { font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; border-radius: 99px; padding: 6px 14px;
   border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: #fff; display: inline-flex; align-items: center; gap: 7px;
   transition: background .2s, border-color .2s; white-space: nowrap; }
 .pill-btn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.45); }
 .lang-pill .alt { opacity: .55; font-weight: 500; }
-#menuBtn { display: none; }
-#menuBtn .bars { width: 16px; height: 11px; position: relative; display: inline-block; }
-#menuBtn .bars i { position: absolute; left: 0; right: 0; height: 2px; border-radius: 2px; background: currentColor; }
-#menuBtn .bars i:nth-child(1) { top: 0; } #menuBtn .bars i:nth-child(2) { top: 4.5px; } #menuBtn .bars i:nth-child(3) { top: 9px; }
-@media (max-width: 1180px) {
-  nav.links { display: none; }
-  #menuBtn { display: inline-flex; }
+#menuBtn { padding: 7px 14px 7px 12px; }
+#menuBtn .bars { width: 16px; height: 12px; position: relative; display: inline-block; }
+#menuBtn .bars i { position: absolute; left: 0; height: 2px; border-radius: 2px; background: currentColor; transition: width .3s cubic-bezier(.34,1.56,.64,1); }
+#menuBtn .bars i:nth-child(1) { top: 0; width: 16px; } #menuBtn .bars i:nth-child(2) { top: 5px; width: 11px; } #menuBtn .bars i:nth-child(3) { top: 10px; width: 14px; }
+#menuBtn:hover .bars i { width: 16px; }
+@media (max-width: 440px) {
+  header.site .wrap { gap: 10px; }
+  #menuBtn { padding: 8px 11px; }
+  #menuBtn .mlab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-@media (max-width: 380px) { .brand span { display: none; } }
+@media (max-width: 340px) { .brand span { display: none; } }
 
-/* drawer */
-.scrim { position: fixed; inset: 0; background: rgba(5,10,20,.55); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 60; }
+/* left slide-out drawer: springs in ("弹一下"), eases out */
+.scrim { position: fixed; inset: 0; z-index: 60; background: rgba(5,10,20,.5); backdrop-filter: blur(5px) saturate(.9); -webkit-backdrop-filter: blur(5px);
+  opacity: 0; pointer-events: none; transition: opacity .3s ease; }
 .scrim.open { opacity: 1; pointer-events: auto; }
-aside.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(320px, 86vw); z-index: 61; background: var(--navy); color: #fff;
-  transform: translateX(102%); transition: transform .35s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column;
-  padding: 18px 20px 28px; box-shadow: -20px 0 50px rgba(0,0,0,.35); visibility: hidden; }
-aside.drawer.open { transform: none; visibility: visible; }
-aside.drawer .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-aside.drawer .top b { font-family: var(--head-font); font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--amber-glow); }
-aside.drawer nav a { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; font-size: 18px; font-family: var(--head-font);
-  font-weight: 600; padding: 13px 4px; border-bottom: 1px solid rgba(255,255,255,.08); }
-aside.drawer nav a .n { font-size: 12px; color: rgba(255,255,255,.45); width: 22px; }
-aside.drawer nav a.active { color: var(--amber-glow); }
-aside.drawer .foot { margin-top: auto; font-size: 13px; color: rgba(255,255,255,.55); }
-aside.drawer .foot a { color: var(--teal-glow); }
-@media (prefers-reduced-motion: reduce) { aside.drawer, .scrim { transition: none; } }
+aside.drawer { position: fixed; top: 0; bottom: 0; left: -40px; z-index: 61; width: calc(min(392px, 88vw) + 40px);
+  padding: 18px 22px 22px 62px; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  color: #fff; background: radial-gradient(600px 300px at 0% 0%, #18305a 0%, transparent 60%), var(--navy);
+  box-shadow: 24px 0 60px rgba(0,0,0,.4); border-radius: 0 22px 22px 0;
+  transform: translateX(calc(-100% - 20px)); visibility: hidden;
+  transition: transform .32s cubic-bezier(.55,0,.75,.2), visibility 0s linear .32s; }
+aside.drawer.open { transform: translateX(0); visibility: visible; transition: transform .62s cubic-bezier(.34,1.56,.64,1), visibility 0s; }
+aside.drawer::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 3px;
+  background: linear-gradient(180deg, var(--teal-glow), var(--amber-glow) 60%, #ff8a3d); border-radius: 0 22px 22px 0; opacity: .85; }
+.dr-top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.dr-top b { font-family: var(--head-font); font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber-glow); }
+.dr-close { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06);
+  color: #fff; font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .2s; }
+.dr-close:hover { transform: rotate(90deg); background: rgba(255,255,255,.14); }
+.dr-hint { font-size: 13px; color: rgba(255,255,255,.55); margin: 2px 0 14px; }
+.dr-nav { display: flex; flex-direction: column; gap: 4px; }
+.dr-nav a { display: grid; grid-template-columns: 24px 38px minmax(0, 1fr); align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px;
+  color: #fff; text-decoration: none; position: relative; transition: background .2s, transform .25s cubic-bezier(.34,1.56,.64,1); }
+.dr-nav a:hover, .dr-nav a:focus-visible { background: rgba(255,255,255,.07); transform: translateX(4px); outline: none; }
+.dr-nav a:focus-visible { box-shadow: inset 0 0 0 2px var(--teal-glow); }
+.dr-nav .n { font: 600 12px/1 var(--head-font); color: rgba(255,255,255,.4); font-variant-numeric: tabular-nums; }
+.dr-nav .ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,.07);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: var(--teal-glow); }
+.dr-nav .ic svg { width: 19px; height: 19px; }
+.dr-nav .tx { display: flex; flex-direction: column; min-width: 0; }
+.dr-nav .tx b { font: 600 16.5px/1.25 var(--head-font); }
+.dr-nav .tx small { font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.58); }
+.dr-nav a.active { background: linear-gradient(90deg, rgba(245,181,40,.18), rgba(245,181,40,.04)); }
+.dr-nav a.active::before { content: ""; position: absolute; left: -2px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--amber-glow); }
+.dr-nav a.active .tx b, .dr-nav a.active .n { color: var(--amber-glow); }
+.dr-nav a.active .ic { color: var(--navy); background: var(--amber-glow); box-shadow: none; }
+aside.drawer.open .dr-nav a, aside.drawer.open .dr-foot { animation: drIn .55s cubic-bezier(.34,1.56,.64,1) both; animation-delay: calc(.08s + var(--i, 0) * .035s); }
+@keyframes drIn { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.dr-foot { --i: 9; margin-top: auto; padding-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 13px; color: rgba(255,255,255,.55); }
+.dr-lang { display: inline-flex; padding: 3px; border-radius: 99px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.dr-lang button { font: inherit; font-size: 13.5px; font-weight: 600; border: 0; border-radius: 99px; padding: 6px 14px; cursor: pointer; background: none; color: rgba(255,255,255,.7); }
+.dr-lang button[aria-pressed="true"] { background: var(--amber-glow); color: var(--navy); }
+.dr-foot a { color: var(--teal-glow); text-decoration: none; font-weight: 600; margin-left: auto; }
+.dr-foot kbd { font: 600 11px/1 var(--head-font); padding: 3px 6px; border-radius: 5px; border: 1px solid rgba(255,255,255,.25); }
+@media (max-height: 640px) { .dr-nav .tx small { display: none; } .dr-nav a { padding: 6px 10px; } }
+@media (prefers-reduced-motion: reduce) {
+  aside.drawer, aside.drawer.open { transition: visibility 0s; }
+  aside.drawer.open .dr-nav a, aside.drawer.open .dr-foot { animation: none; }
+  .scrim { transition: none; } .dr-close, .dr-nav a, #menuBtn .bars i { transition: none; }
+}
 
 /* ---------------------------------------------------------------- hero */
 .hero { position: relative; background: radial-gradient(1200px 600px at 85% 10%, #18305a 0%, transparent 60%),
@@ -370,13 +403,6 @@ code { background: var(--code-bg); padding: 1px 6px; border-radius: 6px; font-si
 #sizerBox .sz-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #sizerBox .sz-grid > *, #sizerBox .sz-charts > * { min-width: 0; }
 @media (max-width: 900px) { #sizerBox .sz-grid, #sizerBox .sz-charts { grid-template-columns: minmax(0, 1fr); } }
-/* narrow phones: hamburger shows only its icon so brand + language + menu fit in 390 px */
-@media (max-width: 440px) {
-  header.site .wrap { gap: 10px; }
-  #menuBtn { padding: 6px 11px; }
-  #menuBtn > span[data-i18n] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-
 /* ---------------------------------------------------------------- reveal */
 .js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
 .js .reveal.in { opacity: 1; transform: none; }
@@ -396,6 +422,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 #toTop:hover { transform: translateY(-3px); }
 @media (prefers-reduced-motion: reduce) { #toTop { transition: none; } }
 #sizer .sz-title { display: none; }
+#lab .ml-top { display: none; }
 </style>
 </head>
 <body>
@@ -403,34 +430,34 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 
 <header class="site">
   <div class="wrap">
+    <button id="menuBtn" class="pill-btn" type="button" aria-controls="drawer" aria-expanded="false" aria-haspopup="dialog"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mlab" data-i18n="menu"></span></button>
     <a class="brand" href="#top" aria-label="Alberta Battery">
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg>
       <span data-i18n="brand"></span>
     </a>
-    <nav class="links" aria-label="Sections">
-      <a href="#problem" data-i18n="nav1"></a><a href="#story" data-i18n="nav_story"></a><a href="#data" data-i18n="nav2"></a>
-      <a href="#sizer" data-i18n="nav_sizer"></a><a href="#journey" data-i18n="nav3"></a>
-      <a href="#matters" data-i18n="nav4"></a><a href="#live" data-i18n="nav5"></a><a href="#methods" data-i18n="nav6"></a>
-    </nav>
     <span class="spacer"></span>
     <button id="langBtn" class="pill-btn lang-pill" type="button" aria-label="Switch language"></button>
-    <button id="menuBtn" class="pill-btn" type="button" aria-controls="drawer" aria-expanded="false"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="menu"></span></button>
   </div>
 </header>
-<div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Menu">
-  <div class="top"><b data-i18n="menu"></b><button class="pill-btn" id="closeBtn" type="button" data-i18n="close"></button></div>
-  <nav>
-    <a href="#problem"><span class="n">01</span><span data-i18n="nav1"></span></a>
-    <a href="#story"><span class="n">02</span><span data-i18n="nav_story"></span></a>
-    <a href="#data"><span class="n">03</span><span data-i18n="nav2"></span></a>
-    <a href="#sizer"><span class="n">04</span><span data-i18n="nav_sizer"></span></a>
-    <a href="#journey"><span class="n">05</span><span data-i18n="nav3"></span></a>
-    <a href="#matters"><span class="n">06</span><span data-i18n="nav4"></span></a>
-    <a href="#live"><span class="n">07</span><span data-i18n="nav5"></span></a>
-    <a href="#methods"><span class="n">08</span><span data-i18n="nav6"></span></a>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="dr-top"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg><b id="drawerTitle" data-i18n="menu_title"></b><button class="dr-close" id="closeBtn" type="button" aria-label="Close">×</button></div>
+  <p class="dr-hint" data-i18n="menu_hint"></p>
+  <nav class="dr-nav" aria-label="Sections">
+    <a href="#problem" style="--i:0"><span class="n">01</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="16" height="11" rx="2.5"/><path d="M21 10.5v4"/><path d="M11.5 9l-2.5 3.5h3l-1 3"/></svg></span><span class="tx"><b data-i18n="nav1"></b><small data-i18n="dn1"></small></span></a>
+    <a href="#story" style="--i:1"><span class="n">02</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span class="tx"><b data-i18n="nav_story"></b><small data-i18n="dn2"></small></span></a>
+    <a href="#data" style="--i:2"><span class="n">03</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span><span class="tx"><b data-i18n="nav2"></b><small data-i18n="dn3"></small></span></a>
+    <a href="#sizer" style="--i:3"><span class="n">04</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span><span class="tx"><b data-i18n="nav_sizer"></b><small data-i18n="dn4"></small></span></a>
+    <a href="#journey" style="--i:4"><span class="n">05</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h4v-5h4V9h4V5h4"/></svg></span><span class="tx"><b data-i18n="nav3"></b><small data-i18n="dn5"></small></span></a>
+    <a href="#matters" style="--i:5"><span class="n">06</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a3 3 0 10-3-3"/><path d="M3 14h15a3 3 0 11-3 3"/><path d="M5 19h6"/></svg></span><span class="tx"><b data-i18n="nav4"></b><small data-i18n="dn6"></small></span></a>
+    <a href="#live" style="--i:6"><span class="n">07</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9M4.6 4.6a10.5 10.5 0 000 14.8M19.4 4.6a10.5 10.5 0 010 14.8"/></svg></span><span class="tx"><b data-i18n="nav5"></b><small data-i18n="dn7"></small></span></a>
+    <a href="#methods" style="--i:7"><span class="n">08</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-3 7.5-7 9-4-1.5-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="tx"><b data-i18n="nav6"></b><small data-i18n="dn8"></small></span></a>
+    <a href="#markets" style="--i:8"><span class="n">09</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><span class="tx"><b data-i18n="nav_mk"></b><small data-i18n="dn_mk"></small></span></a>
+    <a href="#lab" style="--i:9"><span class="n">10</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 001.3 2h12.4a1.5 1.5 0 001.3-2L14 9V3"/><path d="M7 15h10"/></svg></span><span class="tx"><b data-i18n="nav_lab"></b><small data-i18n="dn9"></small></span></a>
   </nav>
-  <div class="foot"><a href="https://github.com/wangyn202302-dev/alberta-battery">GitHub ↗</a></div>
+  <div class="dr-foot"><div class="dr-lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button></div>
+    <span><kbd>Esc</kbd> <span data-i18n="close"></span></span>
+    <a href="https://github.com/wangyn202302-dev/alberta-battery">GitHub ↗</a></div>
 </aside>
 
 <div class="hero" id="top">
@@ -474,6 +501,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
     </div>
   </div>
   <div class="prose reveal" data-i18n="s1_p2"></div>
+  <div class="mathbox reveal" data-math="problem" data-no="1"></div>
 </div></section>
 
 <!-- 1b: scrollytelling -->
@@ -482,6 +510,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
   <h2 data-i18n="h_story"></h2>
   <p class="lede" data-i18n="story_lede"></p></div>
   <div id="storyBox"></div>
+  <div class="mathbox reveal" data-math="story" data-no="2"></div>
 </div></section>
 
 <!-- 2 -->
@@ -524,6 +553,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
     <div class="chart h300"><canvas id="cMonth" role="img"></canvas></div>
     <details><summary data-i18n="tbl_show"></summary><div class="tablewrap" id="monthTable"></div></details>
   </div>
+  <div class="mathbox reveal" data-math="data" data-no="3"></div>
 </div></section>
 
 <!-- 2b: sizer -->
@@ -532,6 +562,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
   <h2 data-i18n="h_sizer"></h2>
   <p class="lede" data-i18n="sizer_lede"></p></div>
   <div class="card sizer-card reveal" id="sizerBox"></div>
+  <div class="mathbox reveal" data-math="sizer" data-no="4"></div>
 </div></section>
 
 <!-- 3 -->
@@ -549,6 +580,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
     <details><summary data-i18n="tbl_show"></summary><div class="tablewrap" id="journeyTable"></div></details>
   </div>
   <div class="callout reveal" id="lessons"></div>
+  <div class="mathbox reveal" data-math="journey" data-no="5"></div>
 </div></section>
 
 <!-- 4 -->
@@ -582,6 +614,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
     <div class="chart h260"><canvas id="cDiag" role="img"></canvas></div>
     <p class="small muted" data-i18n="s4_dg_note"></p>
   </div>
+  <div class="mathbox reveal" data-math="matters" data-no="6"></div>
 </div></section>
 
 <!-- 5 -->
@@ -590,6 +623,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
   <h2 data-i18n="h_s5"></h2>
   <div class="prose" data-i18n="s5_p"></div></div>
   <div id="liveMod"></div>
+  <div class="mathbox reveal" data-math="live" data-no="7"></div>
 </div></section>
 
 <!-- 6 -->
@@ -598,13 +632,29 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
   <h2 data-i18n="h_s6"></h2></div>
   <div class="card reveal prose" data-i18n="s6_body"></div>
   <div class="callout info reveal" id="checkBox"></div>
+  <div class="mathbox reveal" data-math="methods" data-no="8"></div>
+</div></section>
+<!-- 9 markets -->
+<section id="markets"><div class="wrap">
+  <div class="reveal"><span class="tag"><span class="ic">◆</span><span class="no">09</span><span data-i18n="nav_mk"></span></span>
+  <h2 data-i18n="h_mk"></h2>
+  <div class="prose" data-i18n="mk_p"></div></div>
+  <div id="marketsMod"></div>
+</div></section>
+
+<!-- 9 -->
+<section id="lab" class="alt"><div class="wrap">
+  <div class="reveal"><span class="tag"><span class="ic">◆</span><span class="no">10</span><span data-i18n="nav_lab"></span></span>
+  <h2 data-i18n="h_lab"></h2>
+  <div class="prose" data-i18n="lab_p"></div></div>
+  <div id="mathlab"></div>
 </div></section>
 </main>
 
 <footer>
   <div class="wrap">
     <a class="brand" href="#top"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg><span data-i18n="brand"></span></a>
-    <span><span data-i18n="foot"></span> · <span data-i18n="built"></span> 2026-12-18 21:30 CST</span>
+    <span><span data-i18n="foot"></span> · <span data-i18n="built"></span> 2026-12-18 22:48 CST</span>
     <span class="spacer"></span>
     <a class="gh" href="https://github.com/wangyn202302-dev/alberta-battery"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
   </div>
@@ -616,6 +666,9 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 <script src="site_modules/story.js"></script>
 <script src="site_modules/sizer.js"></script>
 <script src="site_modules/live.js"></script>
+<script src="site_modules/mathnotes.js"></script>
+<script src="site_modules/markets.js"></script>
+<script src="site_modules/mathlab.js"></script>
 <script>
 "use strict";
 // ------------------------------------------------------------------ text
@@ -623,7 +676,12 @@ const T = {
 zh: {
   brand: "阿尔伯塔电池",
   nav1: "问题", nav_story: "一天的故事", nav2: "数据", nav_sizer: "设计电池", nav3: "历程", nav4: "关键因素", nav5: "实盘测试", nav6: "方法与诚实",
-  menu: "菜单", close: "关闭", top: "回到顶部",
+  menu: "菜单", close: "关闭", top: "回到顶部", menu_title: "目录", menu_hint: "十个部分：每一节末尾都有“背后的数学”，后面是北美市场和数学实验室。",
+  dn1: "电池怎么赚钱，以及每天的线性规划", dn2: "跟着 8 月 26 日滚动看一遍", dn3: "任选一天：电价、预测、调度",
+  dn4: "拖滑块换一块电池", dn5: "八个阶段，离上限有多近", dn6: "天气、尖峰日和诊断",
+  dn7: "每天提前冻结、第二天结算", dn8: "不看未来、留出期和区间", dn9: "七个实验：拖参数，看推导实时变",
+  nav_mk: "北美市场", dn_mk: "同一块电池放到 11 个市场，加上油气", h_mk: "放到别的市场会怎样？北美 11 个电价 + 油气", mk_p: "同一块电池、同一个线性规划，放到安大略、魁北克、BC、德州、加州、纽约等市场，用两年的真实逐小时电价各跑一遍。再看石油和天然气价格跟阿尔伯塔电价到底有没有关系。",
+  nav_lab: "数学实验室", h_lab: "数学实验室：自己动手推一遍", lab_p: "网站里用到的每个模型都拆开在这里：公式、代入你选的数字的推导，以及一张能拖能点的图。数据都是阿尔伯塔的真实电价。",
   hero_kicker: "AESO 池价市场 · 10 MW / 20 MWh 电池",
   hero_title: "阿尔伯塔电网电池：低买高卖，能赚到<mark>理论上限</mark>的几成？",
   hero_sub: "线性规划、滚动优化、随机规划和天气预报，始终拿“事先知道全天电价”的上限来比——现在每天晚上还在实盘检验。",
@@ -748,7 +806,6 @@ zh: {
 <li><b>不确定性：</b>捕获率的差值用按天重抽样的 bootstrap（2000 次）给 90% 区间。2026 留出期只有 31 个尖峰日，1–2 个点的差距通常分不出真假。</li>
 <li><b>简化假设：</b>电池是价格接受者（不影响电价）；按小时池价结算；只做能量套利，不做辅助服务；每天从半满开始、回到半满；没有算并网费、税和融资成本。所以这里的利润是“套利潜力”，不是项目收益。</li>
 <li><b>数据来源：</b>AESO 逐小时池价和负荷（AESO ETS 公开报表）；Open-Meteo Previous Runs API（历史天气预报存档，7 个阿尔伯塔站点的温度、100 米风速、短波辐射）；ERA5 再分析（实际天气，只用于“神谕”对照）。</li>
-<li><b>AI 协助：</b>本项目的代码（包括这个网页）是在作者的指导下由 AI 编程助手（Anthropic 的 Claude）协助编写和运行的；研究问题、每阶段的实验设计和取舍由作者决定。</li>
 </ul>`,
   check: "可复现性检查：本页的逐日调度由 src/build_site.py 调用项目自己的模块重新计算，{n} 天的日利润与 results/v7 的回测结果相比，最大差值 D_weather {d} 加元、完美预知 {p} 加元。",
   foot: "阿尔伯塔电池调度项目 · 仅供学习研究，不构成投资建议",
@@ -759,7 +816,12 @@ zh: {
 en: {
   brand: "Alberta Battery",
   nav1: "Problem", nav_story: "Story", nav2: "Data", nav_sizer: "Sizer", nav3: "Journey", nav4: "What matters", nav5: "Live test", nav6: "Methods",
-  menu: "Menu", close: "Close", top: "Back to top",
+  menu: "Menu", close: "Close", top: "Back to top", menu_title: "Contents", menu_hint: "Ten sections — each ends with “the math behind it”, then North America and the Math Lab.",
+  dn1: "How a battery earns money, and the daily LP", dn2: "Scroll through 26 August, hour by hour", dn3: "Pick any day: prices, forecast, dispatch",
+  dn4: "Drag sliders to try another battery", dn5: "Eight phases: how close to the bound?", dn6: "Weather, spike days and a diagnosis",
+  dn7: "Frozen every night, settled next day", dn8: "No look-ahead, hold-out, intervals", dn9: "Seven experiments: drag a parameter, watch the derivation",
+  nav_mk: "North America", dn_mk: "The same battery in 11 markets, plus oil & gas", h_mk: "What if the battery were somewhere else? 11 North American prices + oil & gas", mk_p: "The same battery and the same linear program, run on two years of real hourly prices in Ontario, Québec, BC, Texas, California, New York and more. Then: does Alberta\u2019s power price actually follow oil and gas?",
+  nav_lab: "Math Lab", h_lab: "Math Lab: work it out yourself", lab_p: "Every model on this site, opened up: the formula, the derivation with your numbers plugged in, and a picture you can drag and click. All data are real Alberta pool prices.",
   hero_kicker: "AESO pool market · 10 MW / 20 MWh battery",
   hero_title: "Alberta grid battery: how much of the <mark>theoretical maximum</mark> can buy-low, sell-high capture?",
   hero_sub: "Linear programming, rolling MPC, stochastic programming and weather forecasts — benchmarked against perfect foresight, and now tested live every night.",
@@ -884,7 +946,6 @@ en: {
 <li><b>Uncertainty:</b> 90% intervals for capture differences from a day-level bootstrap (2,000 resamples). With only 31 spike days in the 2026 hold-out, 1–2 pp differences are usually not distinguishable from noise.</li>
 <li><b>Simplifications:</b> price-taker battery; hourly pool-price settlement; energy arbitrage only (no ancillary services); daily SOC 10 → 10 MWh; no transmission charges, taxes or financing. Profits are arbitrage potential, not project returns.</li>
 <li><b>Data:</b> AESO hourly pool price and load (AESO ETS public reports); Open-Meteo Previous Runs API (archived forecasts of temperature, 100 m wind and shortwave radiation at 7 Alberta sites); ERA5 reanalysis (observed weather, oracle comparison only).</li>
-<li><b>AI assistance:</b> the code (including this site) was written and run with AI assistance (Anthropic's Claude), directed by the author, who set the research questions, experiment design and decisions at each phase.</li>
 </ul>`,
   check: "Reproducibility check: the daily schedules on this page are recomputed by src/build_site.py with the project's own modules; over {n} days the daily profits match the results/v7 backtest with a max difference of {d} CAD (D_weather) and {p} CAD (perfect foresight).",
   foot: "Alberta battery dispatch project · for learning and research, not investment advice",
@@ -1036,6 +1097,8 @@ function applyText() {
   document.getElementById("langBtn").innerHTML = lang === "zh"
     ? '<span>中文</span><span class="alt">EN</span>' : '<span>EN</span><span class="alt">中文</span>';
   document.getElementById("toTop").setAttribute("aria-label", t("top"));
+  document.querySelectorAll(".dr-lang button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+  document.getElementById("closeBtn").setAttribute("aria-label", t("close"));
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const k = el.dataset.i18n;
     if (k === "s2_p" && S) el.innerHTML = t(k, { first: S.first_day, last: S.last_day });
@@ -1371,7 +1434,7 @@ function renderPhases() {
       ${spark(rows.map((r) => r.c2026), hiIdx, p === 8, j.d_weather.c2026)}</div>
       <div class="ph-body"><div class="ph-no">${t("ph_label")} ${p}</div><h4>${t("ph" + p + "_t")}</h4><p class="ph-r">${t("ph" + p + "_r")}</p>
       <div class="ph-foot">${badge}<button class="more" type="button" aria-expanded="${open}" aria-controls="phm${p}">${t(open ? "read_less" : "read_more")}</button></div>
-      <div class="ph-more" id="phm${p}"><div><div class="in">${t("ph" + p + "_d", vars[p])}</div></div></div></div></article>`;
+      <div class="ph-more" id="phm${p}"><div><div class="in">${t("ph" + p + "_d", vars[p])}${window.MathNotes ? MathNotes.phaseEq(p, lang) : ""}</div></div></div></div></article>`;
   }
   const box = document.getElementById("phases");
   const again = box.children.length > 0;
@@ -1542,7 +1605,7 @@ function renderMatters() {
 }
 
 // ------------------------------------------------------------------ interactive modules (site_modules/*.js)
-const MODS = { story: false, sizer: false, live: false };
+const MODS = { story: false, sizer: false, live: false, lab: false, mk: false };
 function initModules() {
   try { if (window.Story) { Story.init(document.getElementById("storyBox"), { lang, dataUrl: "data/story.json", ctaHref: "#data" }); MODS.story = true; } }
   catch (e) { console.error("Story", e); }
@@ -1550,15 +1613,23 @@ function initModules() {
   catch (e) { console.error("Sizer", e); }
   try { if (window.Live) { Live.init(document.getElementById("liveMod"), { lang, dataUrl: "data/live.json" }); MODS.live = true; } }
   catch (e) { console.error("Live", e); }
+  try { if (window.Markets && window.Chart) { Markets.init(document.getElementById("marketsMod"), { lang, dataUrl: "data/markets.json" }); MODS.mk = true; } }
+  catch (e) { console.error("Markets", e); }
+  try { if (window.MathLab && window.Chart) { MathLab.init(document.getElementById("mathlab"), { lang, dataBase: "data/" }); MODS.lab = true; } }
+  catch (e) { console.error("MathLab", e); }
 }
 function modulesLang() {
   if (MODS.story) Story.setLang(lang);
   if (MODS.sizer) Sizer.setLang(lang);
   if (MODS.live) Live.setLang(lang);
+  if (MODS.lab) MathLab.setLang(lang);
+  if (MODS.mk) Markets.setLang(lang);
 }
 function modulesTheme() {
   if (MODS.sizer) Sizer.refreshTheme();
   if (MODS.live) Live.refresh();
+  if (MODS.lab) MathLab.refreshTheme();
+  if (MODS.mk) Markets.refreshTheme();
 }
 
 // ------------------------------------------------------------------ section 6
@@ -1569,23 +1640,39 @@ function renderCheck() {
 
 // ------------------------------------------------------------------ UI: drawer, nav highlight, reveal, back-to-top
 const drawer = document.getElementById("drawer"), scrim = document.getElementById("scrim"), menuBtn = document.getElementById("menuBtn");
-function setDrawer(open) {
+let drawerOpen = false;
+function focusables() { return [...drawer.querySelectorAll("a[href], button:not([disabled])")].filter((el) => el.offsetParent !== null); }
+function setDrawer(open, restoreFocus = true) {
+  drawerOpen = open;
   drawer.classList.toggle("open", open); scrim.classList.toggle("open", open);
   drawer.setAttribute("aria-hidden", !open); menuBtn.setAttribute("aria-expanded", open);
   document.body.style.overflow = open ? "hidden" : "";
-  if (open) document.getElementById("closeBtn").focus(); else menuBtn.focus({ preventScroll: true });
+  if (open) {
+    setTimeout(() => (drawer.querySelector(".dr-nav a.active") || drawer.querySelector(".dr-nav a")).focus({ preventScroll: true }), reduceMotion ? 0 : 80);
+  } else if (restoreFocus) menuBtn.focus({ preventScroll: true });
 }
-menuBtn.addEventListener("click", () => setDrawer(true));
+menuBtn.addEventListener("click", () => setDrawer(!drawerOpen));
 document.getElementById("closeBtn").addEventListener("click", () => setDrawer(false));
 scrim.addEventListener("click", () => setDrawer(false));
-drawer.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", () => setDrawer(false)));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer.classList.contains("open")) setDrawer(false); });
+drawer.querySelectorAll(".dr-nav a").forEach((a) => a.addEventListener("click", () => setDrawer(false, false)));
+drawer.querySelectorAll(".dr-lang button").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+document.addEventListener("keydown", (e) => {
+  if (!drawerOpen) return;
+  if (e.key === "Escape") { e.preventDefault(); setDrawer(false); return; }
+  if (e.key === "Tab") {                       // focus trap
+    const f = focusables(); if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!drawer.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  }
+});
 
-const navLinks = document.querySelectorAll("nav.links a, aside.drawer nav a");
+const navLinks = document.querySelectorAll(".dr-nav a");
 const secIO = new IntersectionObserver((ents) => {
   ents.forEach((e) => {
     if (!e.isIntersecting) return;
-    navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+    navLinks.forEach((a) => { const on = a.getAttribute("href") === "#" + e.target.id; a.classList.toggle("active", on); on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); });
   });
 }, { rootMargin: "-45% 0px -50% 0px" });
 document.querySelectorAll("main section").forEach((s) => secIO.observe(s));
@@ -1610,12 +1697,16 @@ function renderAll() {
   renderMap(); renderMatters(); renderCheck();
   if (reduceMotion && hero.frame) hero.frame(9000);
 }
-document.getElementById("langBtn").addEventListener("click", () => {
-  lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("ab_lang", lang);
+function setLang(l) {
+  if (l === lang) return;
+  lang = l; localStorage.setItem("ab_lang", lang);
   if (S) renderAll(); else applyText();
   modulesLang();
-});
+  if (window.MathNotes) MathNotes.setLang(lang);
+}
+document.getElementById("langBtn").addEventListener("click", () => setLang(lang === "zh" ? "en" : "zh"));
 applyText();
+try { if (window.MathNotes) MathNotes.mountAll(lang); } catch (e) { console.error("MathNotes", e); }
 initModules();
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", modulesTheme);
 Promise.all([fetch("data/summary.json").then((r) => r.json()), fetch("data/days.json").then((r) => r.json())])

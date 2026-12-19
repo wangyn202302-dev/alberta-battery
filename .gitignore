@@ -9,3 +9,9 @@ data/paper/.lock
 data/paper_dryrun/
 *.npz
 site_v2/
+site_v3/
+data/markets/cache/
+data/markets/*.csv
+!data/markets/summary.csv
+!data/markets/battery_daily.csv
+!data/markets/correlations.csv

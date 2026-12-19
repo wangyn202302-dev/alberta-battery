@@ -1,0 +1,5 @@
+pair,freq,n,pearson,spearman
+Alberta daily avg pool price vs Henry Hub daily spot,daily,487,-0.032,-0.012
+"Alberta monthly avg pool price vs Alberta gas reference price (monthly, AECO-linked)",monthly,22,-0.208,-0.055
+Alberta monthly avg pool price vs Henry Hub (monthly avg),monthly,22,-0.002,-0.016
+BC WEIM ELAP on-peak avg (USD) vs ICE Mid-C on-peak index (USD) [proxy check],daily,439,0.523,0.617
