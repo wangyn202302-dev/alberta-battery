@@ -516,11 +516,11 @@
           const rr = q.ds > 0 ? TX`-${n(p, 2)}\cdot\frac{${n(q.ds, dg)}}{${n(s.eta)}}` : q.ds < 0 ? TX`${np(p - s.w, 2)}\cdot${n(-q.ds, dg)}\cdot${n(s.eta)}` : "0";
           return TX`s'=${n(q.j * res.g, dg)}:&\ \ ${rr}+${np(q.v, 1)}=${n(q.tot, 1)}${k === 0 && q.tot > -Infinity ? "\\ \\leftarrow\\max" : ""}`;
         }).join("\\\\");
-        tex(s2.t, TX`\begin{aligned}V_{${t}}(${n(sv, dg)})&=\max_{s'}\big[r_{${t}}(s'-s)+V_{${t + 1}}(s')\big],\quad p_{${t}}=${n(p)}\\` + rowsT + TX`\end{aligned}`);
+        tex(s2.t, TX`\begin{aligned}V_{${t}}(${n(sv, dg)})&=\max_{s'}\big[r_{${t}}(s'-s)+V_{${t + 1}}(s')\big]\\ p_{${t}}&=${n(p)}\\` + rowsT + TX`\end{aligned}`);
         s2.note.textContent = L({ en: `Hour ${t}, SOC ${sv.toFixed(dg)} MWh: best ${show.length > 0 ? "move" : ""} Δs = ${show[0] ? show[0].ds.toFixed(dg) : "–"} MWh. Click another cell to inspect it.`, zh: `第 ${t} 小时、电量 ${sv.toFixed(dg)} MWh：最优动作 Δs = ${show[0] ? show[0].ds.toFixed(dg) : "–"} MWh。点别的格子换一个看。` });
         const d = data.days[s.day], def = s.P === 10 && s.E === 20 && Math.abs(s.eta - 0.92) < 1e-9 && s.w === 2;
         const lp = def ? d.lp : NaN;
-        tex(s3.t, TX`V_0(s_0)=${n(res.value)}` + (def ? TX`\qquad z^*_{LP}=${n(lp)}\qquad \frac{z^*_{LP}-V_0}{z^*_{LP}}=${n((100 * (lp - res.value)) / lp, 2)}\%` : ""));
+        tex(s3.t, TX`V_0(s_0)=${n(res.value)}` + (def ? TX`\\ z^*_{LP}=${n(lp)}\\ \frac{z^*_{LP}-V_0}{z^*_{LP}}=${n((100 * (lp - res.value)) / lp, 2)}\%` : ""));
         s3.note.textContent = def
           ? L({ en: `Python check (same algorithm) for this day — grid 1 / 0.5 / 0.25 / 0.1 MWh: $${d.dp["1.0"]} / $${d.dp["0.5"]} / $${d.dp["0.25"]} / $${d.dp["0.1"]}; LP $${d.lp}. The DP can never beat the LP (it searches a subset), and the gap shrinks as the grid is refined.`,
             zh: `同一算法的 Python 复核（这一天，网格 1 / 0.5 / 0.25 / 0.1 MWh）：$${d.dp["1.0"]} / $${d.dp["0.5"]} / $${d.dp["0.25"]} / $${d.dp["0.1"]}；LP 为 $${d.lp}。DP 只在网格点上搜索，所以永远不会超过 LP；网格越细差距越小。` })
@@ -610,7 +610,7 @@
         s3.note.textContent = L({ en: "sd∞ is the stationary spread of the discrete AR(1) without jumps (≈ σ/√(2κ) when κ is small).", zh: "sd∞ 是不含跳跃时离散 AR(1) 的平稳标准差（κ 小时约等于 σ/√(2κ)）。" });
         tex(s4.t, TX`\hat{\mathbb E}[\Pi]=\frac1N\sum_{i=1}^{N}\Pi_i=${n(Em, 0)}\\ \text{s.e.}=\frac{s_\Pi}{\sqrt N}=\frac{${n(sd(prof), 0)}}{\sqrt{${s.N}}}=${n(se, 0)}`);
         s4.note.textContent = L({ en: "Each Π_i = sum over 30 simulated days of the exact DP profit (1 MWh grid). Quadruple N to halve the standard error.", zh: "每个 Π_i 是 30 个模拟日的精确 DP 利润之和（1 MWh 网格）。想让标准误减半，N 要变成 4 倍。" });
-        tex(s5.t, TX`\begin{aligned}L&=-\Pi,\quad \mathrm{VaR}_{${n(s.alpha, 2)}}=Q_{${n(s.alpha, 2)}}(L)=-Q_{${n(1 - s.alpha, 2)}}(\Pi)=${n(-q, 0)}\\ \mathrm{CVaR}_{${n(s.alpha, 2)}}&=\mathbb E\,[L\mid L\ge \mathrm{VaR}]=-\tfrac{1}{${tail.length}}\textstyle\sum_{\Pi_i\le ${n(q, 0)}}\Pi_i=${n(-cvar, 0)}\end{aligned}`);
+        tex(s5.t, TX`\begin{aligned}L&=-\Pi\\ \mathrm{VaR}_{${n(s.alpha, 2)}}&=Q_{${n(s.alpha, 2)}}(L)=-Q_{${n(1 - s.alpha, 2)}}(\Pi)\\&=${n(-q, 0)}\\ \mathrm{CVaR}_{${n(s.alpha, 2)}}&=\mathbb E\,[L\mid L\ge \mathrm{VaR}]\\&=-\tfrac{1}{${tail.length}}\textstyle\sum_{\Pi_i\le ${n(q, 0)}}\Pi_i=${n(-cvar, 0)}\end{aligned}`);
         s5.note.textContent = L({ en: `Read as: in the worst ${Math.round((1 - s.alpha) * 100)} % of months profit is at most ${money(q)}, and averages ${money(cvar)} there. (Negative VaR = even bad months make money.)`, zh: `意思是：最差的 ${Math.round((1 - s.alpha) * 100)}% 的月份里，利润不超过 ${money(q)}，平均只有 ${money(cvar)}。（VaR 为负说明连坏月份也是赚钱的。）` });
         sM.textContent = money(Em); sR.textContent = money(realProf); sV.textContent = `${money(q)} / ${money(cvar)}`;
         if (fan) {
@@ -687,7 +687,7 @@
         const ex = [1, 2, 3, 6, H].filter((k, i, a) => k <= H && a.indexOf(k) === i);
         tex(s3.t, TX`\mathbb E[e_{t+k}\mid e_t]=\varphi^k e_t\\ ` + ex.map((k, i) => TX`k{=}${k}\!:\ ${n(Math.pow(phi, k) * now, 1)}` + (i % 3 === 2 ? "\\\\" : ",\\quad ")).join(""));
         s3.note.textContent = L({ en: "These are the dashed accent points in the top chart, with a 90 % band ±1.645·σ·√((1−φ²ᵏ)/(1−φ²)).", zh: "就是上图里的虚线预测点；阴影是 90% 区间 ±1.645·σ·√((1−φ²ᵏ)/(1−φ²))。" });
-        tex(s4.t, TX`\begin{aligned}\text{open loop: }&\ \mathbb E[e_{t+k}^2]=\frac{\sigma^2}{1-\varphi^2}=${n(statVar, 0)}\\ \text{corrected: }&\ \mathbb E[(e_{t+k}-\varphi^k e_t)^2]=\sigma^2\,\frac{1-\varphi^{2k}}{1-\varphi^2}\\ k{=}1:&\ \ \sigma^2=${n(sg * sg, 0)}\ \ (-${n(100 * phi * phi, 0)}\%)\end{aligned}`);
+        tex(s4.t, TX`\begin{aligned}\text{open loop: }&\ \mathbb E[e_{t+k}^2]=\frac{\sigma^2}{1-\varphi^2}=${n(statVar, 0)}\\ \text{corrected: }&\ \mathbb E[(e_{t+k}-\varphi^k e_t)^2]\\&=\sigma^2\,\frac{1-\varphi^{2k}}{1-\varphi^2}\\ k{=}1:&\ \ \sigma^2=${n(sg * sg, 0)}\ \ (-${n(100 * phi * phi, 0)}\%)\end{aligned}`);
         s4.note.textContent = L({ en: "Lines = formulas, dots = 3,000 simulated paths. They agree.", zh: "线是公式，点是 3000 条模拟路径的结果，两者吻合。" });
         sO.textContent = "C$" + Math.sqrt(so / H).toFixed(1); sC.textContent = "C$" + Math.sqrt(sc / H).toFixed(1); sHL.textContent = phi > 0 ? (Math.log(2) / -Math.log(phi)).toFixed(1) + L({ en: " h", zh: " 小时" }) : "0";
         if (c1) {

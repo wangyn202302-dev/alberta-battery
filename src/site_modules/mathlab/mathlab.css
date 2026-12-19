@@ -102,6 +102,9 @@
   .ml-step { padding-left: 9px; }
   .ml-title { font-size: 1.25rem; }
 }
+@media (max-width: 420px) {
+  .ml-tex .katex { font-size: .7em; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ml-panel { animation: none; }
   .ml-tab { transition: none; }
