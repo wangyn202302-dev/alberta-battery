@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live forward test — module demo</title>
+<link rel="stylesheet" href="live.css">
+<style>
+  :root { --bg:#f6f7f9; --surface:#fff; --border:#e3e6eb; --text:#14181f; --text-2:#5d6675; --accent:#3b6cf6;
+          --buy:#1592a8; --sell:#e09422; --good:#1f9d55; --bad:#d64545; --radius:12px; }
+  html[data-theme="dark"] { --bg:#0e1116; --surface:#161b22; --border:#2a313c; --text:#e6e9ee; --text-2:#9aa4b2; --accent:#6d93ff;
+          --buy:#35b8cf; --sell:#f0a83a; --good:#3fbf74; --bad:#ef6262; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI","PingFang SC",sans-serif; }
+  .wrap { max-width:1200px; margin:0 auto; padding:20px 16px 40px; }
+  .bar { display:flex; gap:8px; align-items:center; margin-bottom:14px; flex-wrap:wrap; font-size:13px; color:var(--text-2); }
+  .bar button { font:inherit; padding:4px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <button onclick="Live.setLang('en')">EN</button><button onclick="Live.setLang('zh')">中文</button>
+    <button onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark';Live.refresh()">◐ theme</button>
+    <span>data: <code id="src"></code> (append <code>?data=data/live.json</code> to switch)</span>
+  </div>
+  <div id="live"></div>
+</div>
+<script src="live.js"></script>
+<script>
+  var q = new URLSearchParams(location.search);
+  var url = q.get('data') || 'data/live_dryrun.json';
+  if (q.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+  document.getElementById('src').textContent = url;
+  Live.init(document.getElementById('live'), { lang: q.get('lang') || 'en', dataUrl: url });
+</script>
+</body>
+</html>

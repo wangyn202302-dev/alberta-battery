@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sizer module demo</title>
+<style>
+  :root { --bg:#0f1115; --surface:#171a21; --border:#2a2f3a; --text:#e8eaf0; --text-2:#9aa3b2;
+          --accent:#7aa2ff; --buy:#2bb3c0; --sell:#f0a13a; --radius:14px; }
+  :root.light { --bg:#f7f8fa; --surface:#ffffff; --border:#e1e4ea; --text:#161a22; --text-2:#5b6475;
+          --accent:#3a63d8; --buy:#13808c; --sell:#c9780f; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:28px 20px 48px; }
+  .bar { display:flex; gap:8px; justify-content:flex-end; margin-bottom:18px; }
+  .bar button { background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 12px; font:inherit; cursor:pointer; }
+</style>
+<link rel="stylesheet" href="sizer.css">
+</head>
+<body>
+<main>
+  <div class="bar">
+    <button id="lang" type="button">中文</button>
+    <button id="theme" type="button">Light / Dark</button>
+  </div>
+  <div id="sizer"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="sizer.js"></script>
+<script>
+  // optional test params: ?lang=zh&year=2026&theme=light
+  var qs = new URLSearchParams(location.search);
+  var lang = qs.get('lang') === 'zh' ? 'zh' : 'en';
+  if (qs.get('theme') === 'light') document.documentElement.classList.add('light');
+  if (lang === 'zh') document.getElementById('lang').textContent = 'English';
+  Sizer.init(document.getElementById('sizer'), { lang: lang, year: qs.get('year'), dataUrl: 'data/sizer.json' });
+  document.getElementById('lang').onclick = function () {
+    lang = lang === 'en' ? 'zh' : 'en';
+    this.textContent = lang === 'en' ? '中文' : 'English';
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    Sizer.setLang(lang);
+  };
+  document.getElementById('theme').onclick = function () {
+    document.documentElement.classList.toggle('light');
+    Sizer.refreshTheme();
+  };
+</script>
+</body>
+</html>

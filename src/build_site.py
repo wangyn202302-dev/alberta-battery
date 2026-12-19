@@ -2,6 +2,7 @@
 
     .venv/bin/python src/build_site.py                 # full build (re-runnable nightly)
     .venv/bin/python src/build_site.py --paper-dir data/paper_dryrun   # test the live-ledger section
+    .venv/bin/python src/build_site.py --template src/site_template_v2.html --out site_v2   # v2 design preview
 
 Per-day schedules are recomputed with the project's own modules:
   * perfect foresight  = battery_lp.solve_day on the day's actual prices (SOC 10 -> 10 MWh)
@@ -257,11 +258,37 @@ def monthly(days, clock):
                  fixed_clock=round(g["fixed_clock"]), n=g["n"]) for g in rows.values()]
 
 
+# ================================================================ v2 interactive modules
+MODULES = ("sizer", "live", "story")
+MOD_DIR = os.path.join(ROOT, "src", "site_modules")
+
+
+def add_modules(out, paper_dir):
+    """v2 template only: copy the sizer / live / story modules and their data next to index.html."""
+    import shutil
+    sys.path.insert(0, MOD_DIR)
+    import build_live_data as bld                       # noqa: E402
+    os.makedirs(os.path.join(out, "site_modules"), exist_ok=True)
+    for m in MODULES:
+        for ext in ("js", "css"):
+            shutil.copyfile(os.path.join(MOD_DIR, f"{m}.{ext}"), os.path.join(out, "site_modules", f"{m}.{ext}"))
+    for f in ("sizer.json", "story.json"):
+        shutil.copyfile(os.path.join(MOD_DIR, "data", f), os.path.join(out, "data", f))
+    pdir = paper_dir if os.path.isabs(paper_dir) else os.path.join(ROOT, paper_dir)
+    live = bld.build(pdir)
+    with open(os.path.join(out, "data", "live.json"), "w") as fh:
+        json.dump(live, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    print(f"modules: {', '.join(MODULES)} -> {out}/site_modules; live.json from {live['source']}: "
+          f"{live['n_settled']} settled, latest plan {live['latest_plan']['date'] if live['latest_plan'] else None}")
+
+
 # ================================================================ main
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--paper-dir", default="data/paper")
     ap.add_argument("--out", default=SITE)
+    ap.add_argument("--template", default=os.path.join("src", "site_template.html"),
+                    help="HTML template (relative to the project root); default src/site_template.html")
     args = ap.parse_args()
     t0 = time.time()
     days, clock, champ, perf = build_days()
@@ -288,10 +315,12 @@ def main():
         json.dump(days, fh, separators=(",", ":"), allow_nan=False)
     with open(os.path.join(args.out, "data", "summary.json"), "w") as fh:
         json.dump(summary, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    with open(os.path.join(ROOT, "src", "site_template.html"), encoding="utf-8") as fh:
+    with open(os.path.join(ROOT, args.template), encoding="utf-8") as fh:
         html = fh.read()
     with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(html.replace("{{BUILT}}", summary["built"]))
+    if os.path.basename(args.template).startswith("site_template_v2"):
+        add_modules(args.out, args.paper_dir)
     print(f"days: {len(days)} ({dlist[0]} .. {dlist[-1]}), champion days {len(ch_days)}; "
           f"schedules {t_days:.0f}s; total {time.time() - t0:.0f}s")
     print("check vs results/v7:", check)

@@ -8,3 +8,4 @@ data/paper/cache/
 data/paper/.lock
 data/paper_dryrun/
 *.npz
+site_v2/

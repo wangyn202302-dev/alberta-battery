@@ -1,0 +1,72 @@
+/* "Size your own battery" module. Styled only through host CSS variables. */
+.sz {
+  --sz-bg: var(--bg, #0f1115);
+  --sz-surface: var(--surface, #171a21);
+  --sz-border: var(--border, #2a2f3a);
+  --sz-text: var(--text, #e8eaf0);
+  --sz-text-2: var(--text-2, #9aa3b2);
+  --sz-accent: var(--accent, #7aa2ff);
+  --sz-buy: var(--buy, #2bb3c0);
+  --sz-sell: var(--sell, #f0a13a);
+  --sz-radius: var(--radius, 14px);
+  color: var(--sz-text);
+  font: inherit;
+  line-height: 1.45;
+  box-sizing: border-box;
+}
+.sz *, .sz *::before, .sz *::after { box-sizing: inherit; }
+.sz-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.sz-title { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+.sz-sub { margin: 2px 0 0; color: var(--sz-text-2); font-size: .92rem; }
+.sz-grid { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
+.sz-card { background: var(--sz-surface); border: 1px solid var(--sz-border); border-radius: var(--sz-radius); padding: 16px; }
+.sz-controls { display: flex; flex-direction: column; gap: 16px; }
+
+/* segmented year switch */
+.sz-seg { display: inline-flex; border: 1px solid var(--sz-border); border-radius: 999px; padding: 3px; background: var(--sz-bg); }
+.sz-seg button { appearance: none; border: 0; background: transparent; color: var(--sz-text-2); font: inherit; font-size: .88rem; font-weight: 600; padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+.sz-seg button[aria-pressed="true"] { background: var(--sz-accent); color: var(--sz-bg); }
+.sz-seg button:focus-visible { outline: 2px solid var(--sz-accent); outline-offset: 2px; }
+
+/* sliders */
+.sz-field label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .9rem; color: var(--sz-text-2); margin-bottom: 6px; }
+.sz-field output { color: var(--sz-text); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sz-field .sz-hint { display: block; font-size: .78rem; color: var(--sz-text-2); margin-top: 4px; opacity: .85; }
+.sz input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; cursor: pointer; --p: 50%; }
+.sz input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--sz-accent) var(--p), var(--sz-border) var(--p)); }
+.sz input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--sz-border); }
+.sz input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--sz-accent); }
+.sz input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--sz-text); border: 3px solid var(--sz-accent); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.sz input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--sz-text); border: 3px solid var(--sz-accent); }
+.sz input[type="range"]:focus-visible { outline: 2px solid var(--sz-accent); outline-offset: 2px; border-radius: 4px; }
+
+/* outputs */
+.sz-out { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sz-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sz-kpi { background: var(--sz-surface); border: 1px solid var(--sz-border); border-radius: var(--sz-radius); padding: 12px 14px; min-width: 0; }
+.sz-kpi.sz-hero { grid-column: span 2; }
+.sz-kpi-label { font-size: .78rem; color: var(--sz-text-2); text-transform: uppercase; letter-spacing: .04em; }
+.sz-kpi-val { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; overflow-wrap: anywhere; }
+.sz-hero .sz-kpi-val { font-size: 2rem; letter-spacing: -0.02em; }
+.sz-kpi-note { font-size: .78rem; color: var(--sz-text-2); margin-top: 2px; }
+.sz-kpi.sz-pf .sz-kpi-val { color: var(--sz-sell); }
+.sz-kpi.sz-real .sz-kpi-val { color: var(--sz-buy); }
+.sz-insight { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--sz-radius); border: 1px solid var(--sz-border); border-left: 4px solid var(--sz-accent); background: var(--sz-surface); font-size: .95rem; }
+.sz-insight::before { content: "💡"; line-height: 1.3; }
+.sz-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sz-chart h4 { margin: 0 0 8px; font-size: .9rem; font-weight: 600; color: var(--sz-text-2); }
+.sz-canvas { position: relative; height: 220px; }
+.sz-note { font-size: .8rem; color: var(--sz-text-2); margin: 12px 0 0; }
+.sz-loading { color: var(--sz-text-2); padding: 24px; text-align: center; }
+
+@media (max-width: 900px) {
+  .sz-grid { grid-template-columns: 1fr; }
+  .sz-charts { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .sz-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sz-hero .sz-kpi-val { font-size: 1.6rem; }
+  .sz-kpi-val { font-size: 1.15rem; }
+  .sz-card { padding: 14px; }
+  .sz-canvas { height: 200px; }
+}
