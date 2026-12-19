@@ -312,7 +312,6 @@ def add_modules(out, paper_dir, html=""):
 # Every page carries the same JS; sections that do not belong to a page are hidden by CSS.
 PAGES = [  # (file stem, sections shown)
     ("tomorrow", ["tomorrow"]),
-    ("oilgas", ["oilgas"]),
     ("story", ["problem", "story"]),
     ("data", ["data"]),
     ("sizer", ["sizer"]),
@@ -320,8 +319,9 @@ PAGES = [  # (file stem, sections shown)
     ("matters", ["matters"]),
     ("live", ["live"]),
     ("methods", ["methods"]),
-    ("markets", ["markets"]),
     ("lab", ["lab"]),
+    ("markets", ["markets"]),
+    ("oilgas", ["oilgas"]),
 ]
 SITE_URL = os.environ.get("SITE_URL", "https://chinookforecast.github.io/")
 META = {  # page -> (title, description) — written for search engines, in English
@@ -345,7 +345,7 @@ META = {  # page -> (title, description) — written for search engines, in Engl
              "A daily paper-trading test of an Alberta battery strategy with no look-ahead, with bootstrap confidence intervals."),
     "methods": ("Methods — no look-ahead, hold-out year, honest intervals",
                 "How the Alberta battery study avoids look-ahead bias and overfitting."),
-    "markets": ("Battery storage value across North America — Alberta, Ontario, Texas, California, New York",
+    "markets": ("Appendix: grid battery value on other North American power markets — Ontario, Texas, California, New York",
                 "The same battery on two years of hourly prices in 11 North American markets, plus oil and gas vs Alberta power."),
     "lab": ("Math lab — linear programming, dynamic programming, Monte Carlo, bootstrap",
             "Seven interactive derivations with sliders: LP geometry, break-even spread, Bellman equation, jump-diffusion prices, AR(1), bootstrap, winner's curse."),
@@ -370,10 +370,11 @@ def make_pages(out, html):
     cards = []
     for a, href in links:
         sec = href.split("#")[-1].replace(".html", "") if "#" in href else href.replace(".html", "")
-        if href in ("story.html#story", "tomorrow.html"):   # problem card opens story.html; tomorrow has the teaser
+        if href in ("story.html#story", "tomorrow.html", "markets.html"):   # problem card opens story.html; tomorrow has the teaser; markets is an appendix
             continue
         cards.append(a.replace('<a href=', '<a class="hp-card" href=', 1).replace(' style="--i:', ' data-i="')
                      .replace('href="story.html#problem"', 'href="story.html"'))
+    cards.sort(key=lambda c: 0 if 'href="oilgas.html"' in c else 1)   # the newest commodity first
     home = ('<section id="home"><div class="wrap"><div class="reveal"><h2 data-i18n="hp_t"></h2>'
             '<p class="prose" data-i18n="hp_s"></p></div><div id="tmTeaser"></div><div class=\"hp-why reveal\"><h3 data-i18n=\"why_t\"></h3><div class=\"hp-why-grid\"><div><b data-i18n=\"why1_t\"></b><p data-i18n=\"why1_p\"></p></div><div><b data-i18n=\"why2_t\"></b><p data-i18n=\"why2_p\"></p></div><div><b data-i18n=\"why3_t\"></b><p data-i18n=\"why3_p\"></p></div><div><b data-i18n=\"why4_t\"></b><p data-i18n=\"why4_p\"></p></div></div></div><div class="hp-grid">' + "".join(cards) + "</div></div></section>\n")
     html = html.replace("<main>", "<main>\n" + home, 1)

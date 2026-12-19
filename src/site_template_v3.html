@@ -157,6 +157,8 @@ aside.drawer::after { content: ""; position: absolute; top: 0; bottom: 0; right:
 .dr-close:hover { transform: rotate(90deg); background: rgba(255,255,255,.14); }
 .dr-hint { font-size: 13px; color: rgba(255,255,255,.55); margin: 2px 0 14px; }
 .dr-nav { display: flex; flex-direction: column; gap: 4px; }
+.dr-grp { margin: 12px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.45); }
+.dr-grp:first-child { margin-top: 0; }
 .dr-nav a { display: grid; grid-template-columns: 24px 38px minmax(0, 1fr); align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px;
   color: #fff; text-decoration: none; position: relative; transition: background .2s, transform .25s cubic-bezier(.34,1.56,.64,1); }
 .dr-nav a:hover, .dr-nav a:focus-visible { background: rgba(255,255,255,.07); transform: translateX(4px); outline: none; }
@@ -495,8 +497,8 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
   <div class="dr-top"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg><b id="drawerTitle" data-i18n="menu_title"></b><button class="dr-close" id="closeBtn" type="button" aria-label="Close">×</button></div>
   <p class="dr-hint" data-i18n="menu_hint"></p>
   <nav class="dr-nav" aria-label="Sections">
+    <div class="dr-grp" data-i18n="grp_pw"></div>
     <a href="#tomorrow" style="--i:0"><span class="n">★</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><span class="tx"><b data-i18n="nav_tm"></b><small data-i18n="dn_tm"></small></span></a>
-    <a href="#oilgas" style="--i:0"><span class="n">◆</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 002.5 2.5"/></svg></span><span class="tx"><b data-i18n="nav_og"></b><small data-i18n="dn_og"></small></span></a>
     <a href="#problem" style="--i:0"><span class="n">01</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="16" height="11" rx="2.5"/><path d="M21 10.5v4"/><path d="M11.5 9l-2.5 3.5h3l-1 3"/></svg></span><span class="tx"><b data-i18n="nav1"></b><small data-i18n="dn1"></small></span></a>
     <a href="#story" style="--i:1"><span class="n">02</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span class="tx"><b data-i18n="nav_story"></b><small data-i18n="dn2"></small></span></a>
     <a href="#data" style="--i:2"><span class="n">03</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span><span class="tx"><b data-i18n="nav2"></b><small data-i18n="dn3"></small></span></a>
@@ -505,8 +507,11 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
     <a href="#matters" style="--i:5"><span class="n">06</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a3 3 0 10-3-3"/><path d="M3 14h15a3 3 0 11-3 3"/><path d="M5 19h6"/></svg></span><span class="tx"><b data-i18n="nav4"></b><small data-i18n="dn6"></small></span></a>
     <a href="#live" style="--i:6"><span class="n">07</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9M4.6 4.6a10.5 10.5 0 000 14.8M19.4 4.6a10.5 10.5 0 010 14.8"/></svg></span><span class="tx"><b data-i18n="nav5"></b><small data-i18n="dn7"></small></span></a>
     <a href="#methods" style="--i:7"><span class="n">08</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-3 7.5-7 9-4-1.5-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="tx"><b data-i18n="nav6"></b><small data-i18n="dn8"></small></span></a>
-    <a href="#markets" style="--i:8"><span class="n">09</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><span class="tx"><b data-i18n="nav_mk"></b><small data-i18n="dn_mk"></small></span></a>
-    <a href="#lab" style="--i:9"><span class="n">10</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 001.3 2h12.4a1.5 1.5 0 001.3-2L14 9V3"/><path d="M7 15h10"/></svg></span><span class="tx"><b data-i18n="nav_lab"></b><small data-i18n="dn9"></small></span></a>
+    <a href="#lab" style="--i:8"><span class="n">09</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 001.3 2h12.4a1.5 1.5 0 001.3-2L14 9V3"/><path d="M7 15h10"/></svg></span><span class="tx"><b data-i18n="nav_lab"></b><small data-i18n="dn9"></small></span></a>
+    <div class="dr-grp" data-i18n="grp_og"></div>
+    <a href="#oilgas" style="--i:0"><span class="n">AB</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 002.5 2.5"/></svg></span><span class="tx"><b data-i18n="nav_og"></b><small data-i18n="dn_og"></small></span></a>
+    <div class="dr-grp" data-i18n="grp_ap"></div>
+    <a href="#markets" style="--i:0"><span class="n">+</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><span class="tx"><b data-i18n="nav_mk"></b><small data-i18n="dn_mk"></small></span></a>
   </nav>
   <div class="dr-foot"><div class="dr-lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button></div>
     <span><kbd>Esc</kbd> <span data-i18n="close"></span></span>
@@ -703,7 +708,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 </div></section>
 <!-- 9 markets -->
 <section id="markets"><div class="wrap">
-  <div class="reveal"><span class="tag"><span class="ic">◆</span><span class="no">09</span><span data-i18n="nav_mk"></span></span>
+  <div class="reveal"><span class="tag"><span class="ic">◆</span><span class="no">+</span><span data-i18n="nav_mk"></span></span>
   <h2 data-i18n="h_mk"></h2>
   <div class="prose" data-i18n="mk_p"></div></div>
   <div id="marketsMod"></div>
@@ -711,7 +716,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 
 <!-- 9 -->
 <section id="lab" class="alt"><div class="wrap">
-  <div class="reveal"><span class="tag"><span class="ic">◆</span><span class="no">10</span><span data-i18n="nav_lab"></span></span>
+  <div class="reveal"><span class="tag"><span class="ic">◆</span><span class="no">09</span><span data-i18n="nav_lab"></span></span>
   <h2 data-i18n="h_lab"></h2>
   <div class="prose" data-i18n="lab_p"></div></div>
   <div id="mathlab"></div>
@@ -751,15 +756,15 @@ zh: {
   why4_t: "把预测变成决定", why4_p: "预测之外，还算一块电网电池按它充放电能赚多少、离“事先知道全天电价”的上限差多少，以及电池该做多大。",
   hp_t: "从哪里开始看", hp_s: "每张卡片是一个独立页面。想先看个大概，从“问题”开始；想直接动手，去“数学实验室”或“设计电池”。",
   nav1: "问题", nav_story: "一天的故事", nav2: "数据", nav_sizer: "设计电池", nav3: "历程", nav4: "关键因素", nav5: "实盘测试", nav6: "方法与诚实",
-  menu: "菜单", close: "关闭", top: "回到顶部", menu_title: "目录", menu_hint: "电力和油气两大块：每一节末尾都有“数学证明”，最后是北美市场和数学实验室。",
+  menu: "菜单", close: "关闭", top: "回到顶部", menu_title: "目录", menu_hint: "按品种分组：电力、油气，最后是附录。每一节末尾都有“数学证明”。",
   dn1: "电池怎么赚钱，以及每天的线性规划", dn2: "跟着 8 月 26 日滚动看一遍", dn3: "任选一天：电价、预测、调度",
   dn4: "拖滑块换一块电池", dn5: "八个阶段，离上限有多近", dn6: "天气、尖峰日和诊断",
   dn7: "每天提前冻结、第二天结算", dn8: "不看未来、留出期和区间", dn9: "七个实验：拖参数，看推导实时变",
-  cs_power: "电力", cs_og: "油气",
+  cs_power: "电力", cs_og: "油气", grp_pw: "电力 · 阿尔伯塔", grp_og: "油气 · 阿尔伯塔", grp_ap: "附录",
   nav_og: "阿尔伯塔油气", dn_og: "原油和天然气：明天的区间，本月的阿尔伯塔价格",
   h_og: "阿尔伯塔的油和气", og_p: "阿尔伯塔最主要的大宗商品是原油和天然气。这一页分两层：第一层每天给出美国基准价（WTI 原油、Henry Hub 天然气）下一个交易日的 80% 区间，提前冻结、事后打分；第二层用这些每日价格，估算阿尔伯塔本地价格（WCS 重油、本省气价）在官方数据公布前大概是多少。",
   nav_tm: "明日电价", dn_tm: "每天晚上更新：明天几点便宜、几点贵", h_tm: "明天阿尔伯塔的电价", tm_p: "每天晚上用最新数据和天气预报，预测明天每个小时的电力池价：哪几个小时最便宜，哪几个最贵，会不会冲出尖峰。下面还有最近两周的预测和实际对照，准不准自己看。",
-  nav_mk: "北美市场", dn_mk: "同一块电池放到 11 个市场，加上油气", h_mk: "放到别的市场会怎样？北美 11 个电价 + 油气", mk_p: "同一块电池、同一个线性规划，放到安大略、魁北克、BC、德州、加州、纽约等市场，用两年的真实逐小时电价各跑一遍。再看石油和天然气价格跟阿尔伯塔电价到底有没有关系。",
+  nav_mk: "其他电网对比", dn_mk: "附录：同一块电池放到北美其他电网", h_mk: "附录：同一块电池放到别的电网会怎样？", mk_p: "这是电力部分的附录，用来对照阿尔伯塔：同一块电池、同一个线性规划，放到安大略、魁北克、BC、德州、加州、纽约等电网，用两年的真实逐小时电价各跑一遍；最后看燃料价格跟阿尔伯塔电价有没有关系。油价和气价本身的预测在<a href=\"oilgas.html\">阿尔伯塔油气</a>页。",
   nav_lab: "数学实验室", h_lab: "数学实验室：自己动手推一遍", lab_p: "网站里用到的每个模型都拆开在这里：公式、代入你选的数字的推导，以及一张能拖能点的图。数据都是阿尔伯塔的真实电价。",
   hero_kicker: "AESO 池价市场 · 10 MW / 20 MWh 电池",
   hero_title: "阿尔伯塔电网电池：低买高卖，能赚到<mark>理论上限</mark>的几成？",
@@ -901,15 +906,15 @@ en: {
   why4_t: "From forecast to decision", why4_p: "Beyond the forecast: what a grid battery would earn by following it, how close that gets to the perfect-foresight maximum, and how big the battery should be.",
   hp_t: "Where to start", hp_s: "Each card opens its own page. For the big picture start with “The problem”; to play, jump to the Math Lab or the battery designer.",
   nav1: "Problem", nav_story: "Story", nav2: "Data", nav_sizer: "Sizer", nav3: "Journey", nav4: "What matters", nav5: "Live test", nav6: "Methods",
-  menu: "Menu", close: "Close", top: "Back to top", menu_title: "Contents", menu_hint: "Power and oil & gas — every section ends with the math, proved step by step; then North America and the Math Lab.",
+  menu: "Menu", close: "Close", top: "Back to top", menu_title: "Contents", menu_hint: "Grouped by commodity: power, oil & gas, then an appendix. Every section ends with the math, proved step by step.",
   dn1: "How a battery earns money, and the daily LP", dn2: "Scroll through 26 August, hour by hour", dn3: "Pick any day: prices, forecast, dispatch",
   dn4: "Drag sliders to try another battery", dn5: "Eight phases: how close to the bound?", dn6: "Weather, spike days and a diagnosis",
   dn7: "Frozen every night, settled next day", dn8: "No look-ahead, hold-out, intervals", dn9: "Seven experiments: drag a parameter, watch the derivation",
-  cs_power: "Power", cs_og: "Oil & gas",
+  cs_power: "Power", cs_og: "Oil & gas", grp_pw: "Power · Alberta", grp_og: "Oil & gas · Alberta", grp_ap: "Appendix",
   nav_og: "Alberta oil & gas", dn_og: "Crude and gas: tomorrow's range, this month's Alberta price",
   h_og: "Alberta oil and gas", og_p: "Oil and natural gas are Alberta's biggest commodities. This page has two layers. Layer 1 gives the U.S. benchmarks (WTI crude, Henry Hub gas) an 80% range for the next trading day, frozen in advance and scored afterwards. Layer 2 uses those daily prices to estimate Alberta's own prices (WCS heavy oil, the provincial gas price) before the official numbers come out.",
   nav_tm: "Tomorrow\u2019s price", dn_tm: "Updated nightly: cheap and expensive hours", h_tm: "Tomorrow\u2019s Alberta power price", tm_p: "Every night, with the latest data and weather forecast, we predict each hour of tomorrow\u2019s pool price: the cheapest hours, the priciest, and the chance of a spike. Below, the last two weeks of forecast vs actual, so you can judge it yourself.",
-  nav_mk: "North America", dn_mk: "The same battery in 11 markets, plus oil & gas", h_mk: "What if the battery were somewhere else? 11 North American prices + oil & gas", mk_p: "The same battery and the same linear program, run on two years of real hourly prices in Ontario, Québec, BC, Texas, California, New York and more. Then: does Alberta\u2019s power price actually follow oil and gas?",
+  nav_mk: "Other power markets", dn_mk: "Appendix: the same battery on other North American grids", h_mk: "Appendix: what if the battery were on another grid?", mk_p: "An appendix to the power section, as a yardstick for Alberta: the same battery and the same linear program, run on two years of real hourly prices in Ontario, Québec, BC, Texas, California, New York and more; then, does Alberta\u2019s power price follow fuel prices? Forecasts of oil and gas themselves are on the <a href=\"oilgas.html\">Alberta oil & gas</a> page.",
   nav_lab: "Math Lab", h_lab: "Math Lab: work it out yourself", lab_p: "Every model on this site, opened up: the formula, the derivation with your numbers plugged in, and a picture you can drag and click. All data are real Alberta pool prices.",
   hero_kicker: "AESO pool market · 10 MW / 20 MWh battery",
   hero_title: "Alberta grid battery: how much of the <mark>theoretical maximum</mark> can buy-low, sell-high capture?",
