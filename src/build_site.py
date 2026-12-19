@@ -299,6 +299,85 @@ def add_modules(out, paper_dir, html=""):
 
 
 # ================================================================ main
+# ================================================================ v3 multi-page split
+# One template -> index.html (landing: hero, stats, cards) + one page per topic.
+# Every page carries the same JS; sections that do not belong to a page are hidden by CSS.
+PAGES = [  # (file stem, sections shown)
+    ("story", ["problem", "story"]),
+    ("data", ["data"]),
+    ("sizer", ["sizer"]),
+    ("journey", ["journey"]),
+    ("matters", ["matters"]),
+    ("live", ["live"]),
+    ("methods", ["methods"]),
+    ("markets", ["markets"]),
+    ("lab", ["lab"]),
+]
+SEC2PAGE = {sec: stem for stem, secs in PAGES for sec in secs}
+
+
+def _href(sec):
+    stem = SEC2PAGE[sec]
+    return f"{stem}.html" if len(dict(PAGES)[stem]) == 1 else f"{stem}.html#{sec}"
+
+
+def make_pages(out, html):
+    import re
+    # section anchors -> page links (drawer, hero buttons, JS strings)
+    for sec in SEC2PAGE:
+        html = html.replace(f'href="#{sec}"', f'href="{_href(sec)}"')
+    html = html.replace('ctaHref: "#data"', 'ctaHref: "data.html"').replace('href="#top"', 'href="index.html"')
+    # drawer links -> home cards
+    nav = re.search(r'<nav class="dr-nav"[^>]*>(.*?)</nav>', html, re.S).group(1)
+    links = re.findall(r'(<a href="([^"]+)"[^>]*>.*?</a>)', nav, re.S)
+    cards = []
+    for a, href in links:
+        sec = href.split("#")[-1].replace(".html", "") if "#" in href else href.replace(".html", "")
+        if href == "story.html#story":           # the problem card already opens story.html
+            continue
+        cards.append(a.replace('<a href=', '<a class="hp-card" href=', 1).replace(' style="--i:', ' data-i="')
+                     .replace('href="story.html#problem"', 'href="story.html"'))
+    home = ('<section id="home"><div class="wrap"><div class="reveal"><h2 data-i18n="hp_t"></h2>'
+            '<p class="prose" data-i18n="hp_s"></p></div><div class="hp-grid">' + "".join(cards) + "</div></div></section>\n")
+    html = html.replace("<main>", "<main>\n" + home, 1)
+    secs = [sec for _, ss in PAGES for sec in ss]
+    order = [stem for stem, _ in PAGES]
+    titles = {}
+    for a, href in links:
+        m = re.search(r'data-i18n="([^"]+)"></b>', a)
+        stem = href.split("#")[0].replace(".html", "")
+        titles.setdefault(stem, m.group(1) if m else stem)
+
+    def page(stem, shown):
+        css = ("" if stem == "index" else "#home, ") + ", ".join(f"#{s}" for s in secs if s not in shown) + " { display: none !important; }"
+        if stem != "index":
+            css += " .hero, .stats-band { display: none !important; } main { padding-top: 8px; }"
+            i = order.index(stem)
+            prev_s, next_s = (order[i - 1] if i > 0 else "index"), (order[i + 1] if i + 1 < len(order) else None)
+            pn = '<nav class="pg-nav"><div class="wrap">'
+            pn += (f'<a class="pg-prev" href="{prev_s}.html"><small data-i18n="prev"></small><b data-i18n="{titles.get(prev_s, "home")}"></b></a>')
+            pn += (f'<a class="pg-next" href="{next_s}.html"><small data-i18n="next"></small><b data-i18n="{titles[next_s]}"></b></a>' if next_s else
+                   '<a class="pg-next" href="index.html"><small data-i18n="next"></small><b data-i18n="home"></b></a>')
+            pn += "</div></nav>"
+            crumb = (f'<div class="crumb"><div class="wrap"><a href="index.html" data-i18n="home"></a>'
+                     f'<span>›</span><span data-i18n="{titles[stem]}"></span></div></div>')
+            h = html.replace("<main>", crumb + "\n<main>", 1).replace("</main>", "</main>\n" + pn, 1)
+        else:
+            h = html
+        h = h.replace("<!--PAGESTYLE-->", f"<style>{css}</style>").replace("<body>", f'<body data-page="{stem}">', 1)
+        for a, href in links:   # mark the current page in the drawer
+            if href.split("#")[0] == f"{stem}.html":
+                h = h.replace(a, a.replace("<a ", '<a class="active" aria-current="page" ', 1), 1)
+                break
+        with open(os.path.join(out, f"{stem}.html"), "w", encoding="utf-8") as fh:
+            fh.write(h)
+
+    page("index", [])
+    for stem, shown in PAGES:
+        page(stem, shown)
+    print(f"pages: index + {', '.join(order)}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--paper-dir", default="data/paper")
@@ -333,8 +412,12 @@ def main():
         json.dump(summary, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     with open(os.path.join(ROOT, args.template), encoding="utf-8") as fh:
         html = fh.read()
-    with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(html.replace("{{BUILT}}", summary["built"]))
+    html = html.replace("{{BUILT}}", summary["built"])
+    if "<!--MULTIPAGE-->" in html:
+        make_pages(args.out, html)
+    else:
+        with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
+            fh.write(html)
     if os.path.basename(args.template).startswith("site_template_v"):     # v2, v3, ... share the modules
         add_modules(args.out, args.paper_dir, html)
     print(f"days: {len(days)} ({dlist[0]} .. {dlist[-1]}), champion days {len(ch_days)}; "

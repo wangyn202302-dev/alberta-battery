@@ -423,15 +423,46 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 @media (prefers-reduced-motion: reduce) { #toTop { transition: none; } }
 #sizer .sz-title { display: none; }
 #lab .ml-top { display: none; }
+/* ---- multi-page: home cards, breadcrumb, prev/next ---- */
+#home { padding-top: 64px; }
+.hp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 26px; }
+@media (max-width: 980px) { .hp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .hp-grid { grid-template-columns: 1fr; } }
+.hp-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; row-gap: 6px; align-items: start;
+  padding: 20px 20px 22px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none;
+  position: relative; transition: transform .35s cubic-bezier(.34,1.56,.64,1), box-shadow .25s, border-color .25s; }
+.hp-card:hover { transform: translateY(-5px); box-shadow: 0 14px 34px rgba(10,19,36,.16); border-color: var(--accent); }
+.hp-card .n { display: none; }
+.hp-card .ic { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.hp-card .ic svg { width: 22px; height: 22px; }
+.hp-card .tx { display: flex; flex-direction: column; gap: 6px; padding-right: 22px; }
+.hp-card .tx b { font-size: 17px; }
+.hp-card .tx small { font-size: 13.5px; color: var(--text-2); line-height: 1.5; }
+.hp-card::after { content: "→"; position: absolute; right: 18px; bottom: 16px; color: var(--accent); font-weight: 700; transition: transform .25s; }
+.hp-card:hover::after { transform: translateX(4px); }
+.crumb { padding-top: 22px; font-size: 13.5px; color: var(--text-2); }
+.crumb .wrap { display: flex; gap: 8px; align-items: center; }
+.crumb a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.pg-nav { padding: 10px 0 56px; }
+.pg-nav .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pg-nav a { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .2s, transform .3s cubic-bezier(.34,1.56,.64,1); }
+.pg-nav a:hover { border-color: var(--accent); transform: translateY(-3px); }
+.pg-nav small { color: var(--text-2); font-size: 12.5px; }
+.pg-nav .pg-prev small::before { content: "← "; }
+.pg-nav .pg-next { text-align: right; }
+.pg-nav .pg-next small::after { content: " →"; }
+
 </style>
+<!--MULTIPAGE-->
+<style>#problem, #story, #data, #sizer, #journey, #matters, #live, #methods, #markets, #lab { display: none !important; }</style>
 </head>
-<body>
+<body data-page="index">
 <script>if (!/[?&]static\b/.test(location.search)) document.documentElement.classList.add("js");</script>
 
 <header class="site">
   <div class="wrap">
     <button id="menuBtn" class="pill-btn" type="button" aria-controls="drawer" aria-expanded="false" aria-haspopup="dialog"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mlab" data-i18n="menu"></span></button>
-    <a class="brand" href="#top" aria-label="Alberta Battery">
+    <a class="brand" href="index.html" aria-label="Alberta Battery">
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg>
       <span data-i18n="brand"></span>
     </a>
@@ -444,16 +475,16 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
   <div class="dr-top"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg><b id="drawerTitle" data-i18n="menu_title"></b><button class="dr-close" id="closeBtn" type="button" aria-label="Close">×</button></div>
   <p class="dr-hint" data-i18n="menu_hint"></p>
   <nav class="dr-nav" aria-label="Sections">
-    <a href="#problem" style="--i:0"><span class="n">01</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="16" height="11" rx="2.5"/><path d="M21 10.5v4"/><path d="M11.5 9l-2.5 3.5h3l-1 3"/></svg></span><span class="tx"><b data-i18n="nav1"></b><small data-i18n="dn1"></small></span></a>
-    <a href="#story" style="--i:1"><span class="n">02</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span class="tx"><b data-i18n="nav_story"></b><small data-i18n="dn2"></small></span></a>
-    <a href="#data" style="--i:2"><span class="n">03</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span><span class="tx"><b data-i18n="nav2"></b><small data-i18n="dn3"></small></span></a>
-    <a href="#sizer" style="--i:3"><span class="n">04</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span><span class="tx"><b data-i18n="nav_sizer"></b><small data-i18n="dn4"></small></span></a>
-    <a href="#journey" style="--i:4"><span class="n">05</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h4v-5h4V9h4V5h4"/></svg></span><span class="tx"><b data-i18n="nav3"></b><small data-i18n="dn5"></small></span></a>
-    <a href="#matters" style="--i:5"><span class="n">06</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a3 3 0 10-3-3"/><path d="M3 14h15a3 3 0 11-3 3"/><path d="M5 19h6"/></svg></span><span class="tx"><b data-i18n="nav4"></b><small data-i18n="dn6"></small></span></a>
-    <a href="#live" style="--i:6"><span class="n">07</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9M4.6 4.6a10.5 10.5 0 000 14.8M19.4 4.6a10.5 10.5 0 010 14.8"/></svg></span><span class="tx"><b data-i18n="nav5"></b><small data-i18n="dn7"></small></span></a>
-    <a href="#methods" style="--i:7"><span class="n">08</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-3 7.5-7 9-4-1.5-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="tx"><b data-i18n="nav6"></b><small data-i18n="dn8"></small></span></a>
-    <a href="#markets" style="--i:8"><span class="n">09</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><span class="tx"><b data-i18n="nav_mk"></b><small data-i18n="dn_mk"></small></span></a>
-    <a href="#lab" style="--i:9"><span class="n">10</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 001.3 2h12.4a1.5 1.5 0 001.3-2L14 9V3"/><path d="M7 15h10"/></svg></span><span class="tx"><b data-i18n="nav_lab"></b><small data-i18n="dn9"></small></span></a>
+    <a href="story.html#problem" style="--i:0"><span class="n">01</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="16" height="11" rx="2.5"/><path d="M21 10.5v4"/><path d="M11.5 9l-2.5 3.5h3l-1 3"/></svg></span><span class="tx"><b data-i18n="nav1"></b><small data-i18n="dn1"></small></span></a>
+    <a href="story.html#story" style="--i:1"><span class="n">02</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span class="tx"><b data-i18n="nav_story"></b><small data-i18n="dn2"></small></span></a>
+    <a href="data.html" style="--i:2"><span class="n">03</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span><span class="tx"><b data-i18n="nav2"></b><small data-i18n="dn3"></small></span></a>
+    <a href="sizer.html" style="--i:3"><span class="n">04</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span><span class="tx"><b data-i18n="nav_sizer"></b><small data-i18n="dn4"></small></span></a>
+    <a href="journey.html" style="--i:4"><span class="n">05</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h4v-5h4V9h4V5h4"/></svg></span><span class="tx"><b data-i18n="nav3"></b><small data-i18n="dn5"></small></span></a>
+    <a href="matters.html" style="--i:5"><span class="n">06</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a3 3 0 10-3-3"/><path d="M3 14h15a3 3 0 11-3 3"/><path d="M5 19h6"/></svg></span><span class="tx"><b data-i18n="nav4"></b><small data-i18n="dn6"></small></span></a>
+    <a href="live.html" style="--i:6"><span class="n">07</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9M4.6 4.6a10.5 10.5 0 000 14.8M19.4 4.6a10.5 10.5 0 010 14.8"/></svg></span><span class="tx"><b data-i18n="nav5"></b><small data-i18n="dn7"></small></span></a>
+    <a href="methods.html" style="--i:7"><span class="n">08</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-3 7.5-7 9-4-1.5-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="tx"><b data-i18n="nav6"></b><small data-i18n="dn8"></small></span></a>
+    <a href="markets.html" style="--i:8"><span class="n">09</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><span class="tx"><b data-i18n="nav_mk"></b><small data-i18n="dn_mk"></small></span></a>
+    <a href="lab.html" style="--i:9"><span class="n">10</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 001.3 2h12.4a1.5 1.5 0 001.3-2L14 9V3"/><path d="M7 15h10"/></svg></span><span class="tx"><b data-i18n="nav_lab"></b><small data-i18n="dn9"></small></span></a>
   </nav>
   <div class="dr-foot"><div class="dr-lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button></div>
     <span><kbd>Esc</kbd> <span data-i18n="close"></span></span>
@@ -467,8 +498,8 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
       <h1 data-i18n="hero_title"></h1>
       <p class="sub" data-i18n="hero_sub"></p>
       <div class="ctas">
-        <a class="btn primary" href="#data"><span data-i18n="cta1"></span><span class="arr">→</span></a>
-        <a class="btn ghost" href="#journey"><span data-i18n="cta2"></span><span class="arr">↓</span></a>
+        <a class="btn primary" href="data.html"><span data-i18n="cta1"></span><span class="arr">→</span></a>
+        <a class="btn ghost" href="journey.html"><span data-i18n="cta2"></span><span class="arr">↓</span></a>
       </div>
     </div>
     <div class="viz">
@@ -487,6 +518,8 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 </div>
 
 <main>
+<section id="home"><div class="wrap"><div class="reveal"><h2 data-i18n="hp_t"></h2><p class="prose" data-i18n="hp_s"></p></div><div class="hp-grid"><a class="hp-card" href="story.html" data-i="0"><span class="n">01</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="16" height="11" rx="2.5"/><path d="M21 10.5v4"/><path d="M11.5 9l-2.5 3.5h3l-1 3"/></svg></span><span class="tx"><b data-i18n="nav1"></b><small data-i18n="dn1"></small></span></a><a class="hp-card" href="data.html" data-i="2"><span class="n">03</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span><span class="tx"><b data-i18n="nav2"></b><small data-i18n="dn3"></small></span></a><a class="hp-card" href="sizer.html" data-i="3"><span class="n">04</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span><span class="tx"><b data-i18n="nav_sizer"></b><small data-i18n="dn4"></small></span></a><a class="hp-card" href="journey.html" data-i="4"><span class="n">05</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h4v-5h4V9h4V5h4"/></svg></span><span class="tx"><b data-i18n="nav3"></b><small data-i18n="dn5"></small></span></a><a class="hp-card" href="matters.html" data-i="5"><span class="n">06</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a3 3 0 10-3-3"/><path d="M3 14h15a3 3 0 11-3 3"/><path d="M5 19h6"/></svg></span><span class="tx"><b data-i18n="nav4"></b><small data-i18n="dn6"></small></span></a><a class="hp-card" href="live.html" data-i="6"><span class="n">07</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9M4.6 4.6a10.5 10.5 0 000 14.8M19.4 4.6a10.5 10.5 0 010 14.8"/></svg></span><span class="tx"><b data-i18n="nav5"></b><small data-i18n="dn7"></small></span></a><a class="hp-card" href="methods.html" data-i="7"><span class="n">08</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-3 7.5-7 9-4-1.5-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="tx"><b data-i18n="nav6"></b><small data-i18n="dn8"></small></span></a><a class="hp-card" href="markets.html" data-i="8"><span class="n">09</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><span class="tx"><b data-i18n="nav_mk"></b><small data-i18n="dn_mk"></small></span></a><a class="hp-card" href="lab.html" data-i="9"><span class="n">10</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 001.3 2h12.4a1.5 1.5 0 001.3-2L14 9V3"/><path d="M7 15h10"/></svg></span><span class="tx"><b data-i18n="nav_lab"></b><small data-i18n="dn9"></small></span></a></div></div></section>
+
 <!-- 1 -->
 <section id="problem"><div class="wrap">
   <div class="reveal"><span class="tag"><span class="ic">◆</span><span class="no">01</span><span data-i18n="nav1"></span></span>
@@ -653,8 +686,8 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg><span data-i18n="brand"></span></a>
-    <span><span data-i18n="foot"></span> · <span data-i18n="built"></span> 2026-12-18 22:52 CST</span>
+    <a class="brand" href="index.html"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg><span data-i18n="brand"></span></a>
+    <span><span data-i18n="foot"></span> · <span data-i18n="built"></span> 2026-12-18 23:09 CST</span>
     <span class="spacer"></span>
     <a class="gh" href="https://github.com/wangyn202302-dev/alberta-battery"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
   </div>
@@ -674,7 +707,8 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 // ------------------------------------------------------------------ text
 const T = {
 zh: {
-  brand: "阿尔伯塔电池",
+  brand: "阿尔伯塔电池", home: "首页", prev: "上一页", next: "下一页",
+  hp_t: "从哪里开始看", hp_s: "每张卡片是一个独立页面。想先看个大概，从“问题”开始；想直接动手，去“数学实验室”或“设计电池”。",
   nav1: "问题", nav_story: "一天的故事", nav2: "数据", nav_sizer: "设计电池", nav3: "历程", nav4: "关键因素", nav5: "实盘测试", nav6: "方法与诚实",
   menu: "菜单", close: "关闭", top: "回到顶部", menu_title: "目录", menu_hint: "十个部分：每一节末尾都有“背后的数学”，后面是北美市场和数学实验室。",
   dn1: "电池怎么赚钱，以及每天的线性规划", dn2: "跟着 8 月 26 日滚动看一遍", dn3: "任选一天：电价、预测、调度",
@@ -814,7 +848,8 @@ zh: {
   na: "—",
 },
 en: {
-  brand: "Alberta Battery",
+  brand: "Alberta Battery", home: "Home", prev: "Previous", next: "Next",
+  hp_t: "Where to start", hp_s: "Each card opens its own page. For the big picture start with “The problem”; to play, jump to the Math Lab or the battery designer.",
   nav1: "Problem", nav_story: "Story", nav2: "Data", nav_sizer: "Sizer", nav3: "Journey", nav4: "What matters", nav5: "Live test", nav6: "Methods",
   menu: "Menu", close: "Close", top: "Back to top", menu_title: "Contents", menu_hint: "Ten sections — each ends with “the math behind it”, then North America and the Math Lab.",
   dn1: "How a battery earns money, and the daily LP", dn2: "Scroll through 26 August, hour by hour", dn3: "Pick any day: prices, forecast, dispatch",
@@ -1177,7 +1212,7 @@ function renderHeroCap() {
     `<span><i style="background:#22c3cf"></i>${t("hv_charge")}</span><span><i style="background:#f5b528"></i>${t("hv_dis")}</span>` +
     `<span><i style="background:rgba(34,195,207,.35)"></i>${t("hv_soc")}</span>` +
     `<span style="width:100%;order:9;opacity:.8">${t("hero_cap", { d: hero.day })}</span>` +
-    `<a href="#data" id="heroOpen">${t("hero_open")}</a>`;
+    `<a href="data.html" id="heroOpen">${t("hero_open")}</a>`;
   document.getElementById("heroOpen").addEventListener("click", () => setDay(hero.day));
 }
 function startHero() {
@@ -1607,7 +1642,7 @@ function renderMatters() {
 // ------------------------------------------------------------------ interactive modules (site_modules/*.js)
 const MODS = { story: false, sizer: false, live: false, lab: false, mk: false };
 function initModules() {
-  try { if (window.Story) { Story.init(document.getElementById("storyBox"), { lang, dataUrl: "data/story.json", ctaHref: "#data" }); MODS.story = true; } }
+  try { if (window.Story) { Story.init(document.getElementById("storyBox"), { lang, dataUrl: "data/story.json", ctaHref: "data.html" }); MODS.story = true; } }
   catch (e) { console.error("Story", e); }
   try { if (window.Sizer && window.Chart) { Sizer.init(document.getElementById("sizerBox"), { lang, dataUrl: "data/sizer.json" }); MODS.sizer = true; } }
   catch (e) { console.error("Sizer", e); }
@@ -1672,7 +1707,7 @@ const navLinks = document.querySelectorAll(".dr-nav a");
 const secIO = new IntersectionObserver((ents) => {
   ents.forEach((e) => {
     if (!e.isIntersecting) return;
-    navLinks.forEach((a) => { const on = a.getAttribute("href") === "#" + e.target.id; a.classList.toggle("active", on); on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); });
+    navLinks.forEach((a) => { const on = (a.getAttribute("href").split("#")[1] || a.getAttribute("href").replace(".html", "")) === e.target.id; a.classList.toggle("active", on); on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); });
   });
 }, { rootMargin: "-45% 0px -50% 0px" });
 document.querySelectorAll("main section").forEach((s) => secIO.observe(s));
