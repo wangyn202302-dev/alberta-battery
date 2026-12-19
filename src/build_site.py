@@ -310,52 +310,68 @@ def add_modules(out, paper_dir, html=""):
 # ================================================================ v3 multi-page split
 # One template -> index.html (landing: hero, stats, cards) + one page per topic.
 # Every page carries the same JS; sections that do not belong to a page are hidden by CSS.
-PAGES = [  # (file stem, sections shown)
+PAGES = [  # (file stem, sections shown) — power 4 pages, then oil & gas 4 pages
     ("tomorrow", ["tomorrow"]),
-    ("story", ["problem", "story"]),
-    ("data", ["data"]),
-    ("sizer", ["sizer"]),
-    ("journey", ["journey"]),
-    ("matters", ["matters"]),
-    ("live", ["live"]),
-    ("methods", ["methods"]),
-    ("lab", ["lab"]),
-    ("markets", ["markets"]),
-    ("oilgas", ["oilgas"]),
+    ("story", ["problem", "story", "data"]),
+    ("journey", ["journey", "matters", "live", "methods"]),
+    ("tools", ["sizer", "lab", "markets"]),
+    ("oil", ["oil"]),
+    ("gas", ["gas"]),
+    ("record", ["record"]),
+    ("oglab", ["oglab"]),
 ]
+# old page -> where its content lives now (each gets a small redirect page)
+REDIRECTS = {
+    "data": "story.html#data",
+    "sizer": "tools.html#sizer",
+    "matters": "journey.html#matters",
+    "live": "journey.html#live",
+    "methods": "journey.html#methods",
+    "markets": "tools.html#markets",
+    "lab": "tools.html#lab",
+    "oilgas": "oil.html",
+}
 SITE_URL = os.environ.get("SITE_URL", "https://chinookforecast.github.io/")
 META = {  # page -> (title, description) — written for search engines, in English
     "index": ("Chinook Forecast — Alberta power price forecast & grid battery study",
               "Tomorrow's hourly Alberta (AESO) pool price forecast, updated nightly, plus an interactive study of how much a grid battery can earn: LP, MPC, stochastic programming, weather."),
     "tomorrow": ("Alberta electricity price tomorrow — hourly AESO pool price forecast | Chinook Forecast",
                  "Forecast of tomorrow's hourly Alberta pool price: cheapest and most expensive hours, chance of a price spike, and a public track record of forecast vs actual. Updated every night."),
-    "oilgas": ("Alberta oil and gas prices — WTI and Henry Hub ranges, WCS and Alberta gas estimates | Chinook Forecast",
-               "Daily 80% ranges for WTI crude and Henry Hub gas, frozen in advance and scored, plus nowcasts of Alberta's WCS heavy oil price and provincial gas price before the official monthly data."),
-    "story": ("How a grid battery makes money in Alberta — one day, hour by hour",
-              "Buy low, sell high: a 10 MW / 20 MWh battery in Alberta's power market, explained with a real day and a linear program."),
-    "data": ("Explore any day of Alberta pool prices — forecasts and battery schedules",
-             "Pick a day since 2025: actual AESO pool prices, forecasts, and the battery's optimal and real-time schedules."),
-    "sizer": ("Grid battery size calculator for Alberta — power vs duration",
-              "Drag the power and duration of a battery and see what it would have earned in Alberta's pool market in 2025 and 2026."),
-    "journey": ("From linear programming to weather forecasts — eight phases of a battery model",
-                "How close each method gets to the perfect-foresight upper bound: LP, rolling MPC, forecasting, stochastic programming, weather."),
-    "matters": ("What drives Alberta power price spikes — wind, cold and supply",
-                "Weather, wind output and tight supply: what predicts Alberta's price spikes and the days a battery earns most."),
-    "live": ("Live forward test — a battery strategy frozen every night, settled next day",
-             "A daily paper-trading test of an Alberta battery strategy with no look-ahead, with bootstrap confidence intervals."),
-    "methods": ("Methods — no look-ahead, hold-out year, honest intervals",
-                "How the Alberta battery study avoids look-ahead bias and overfitting."),
-    "markets": ("Appendix: grid battery value on other North American power markets — Ontario, Texas, California, New York",
-                "The same battery on two years of hourly prices in 11 North American markets, plus oil and gas vs Alberta power."),
-    "lab": ("Math lab — linear programming, dynamic programming, Monte Carlo, bootstrap",
-            "Seven interactive derivations with sliders: LP geometry, break-even spread, Bellman equation, jump-diffusion prices, AR(1), bootstrap, winner's curse."),
+    "story": ("How a grid battery makes money in Alberta — the daily LP, one day hour by hour, any day's data",
+              "Buy low, sell high: a 10 MW / 20 MWh battery in Alberta's power market, explained with a linear program and a real day, plus every day since 2025: prices, forecasts and the battery's schedules."),
+    "journey": ("Battery models and how they were tested — eight phases, what drives price spikes, a live forward test",
+                "How close LP, rolling MPC, forecasting, stochastic programming and weather get to the perfect-foresight bound; what predicts Alberta's spikes; a nightly frozen paper-trading test; no look-ahead and a hold-out year."),
+    "tools": ("Grid battery tools for Alberta — size calculator, math lab, other North American markets",
+              "Drag a battery's power and duration to see what it would have earned in Alberta, work through seven interactive derivations, and compare the same battery on 11 North American power markets."),
+    "oil": ("Alberta crude oil price — WTI next-day range and WCS heavy oil estimate | Chinook Forecast",
+            "A daily 80% range for WTI crude, frozen in advance and scored, plus a nowcast of Alberta's WCS heavy oil price before the official monthly number is published."),
+    "gas": ("Alberta natural gas price — Henry Hub next-day range and Alberta gas estimate | Chinook Forecast",
+            "A daily 80% range for Henry Hub natural gas, frozen in advance and scored, plus a nowcast of Alberta's provincial gas price before the official monthly number is published."),
+    "record": ("Oil and gas forecast track record — frozen ranges, scored, and year-by-year back-tests | Chinook Forecast",
+               "Every WTI and Henry Hub range and every monthly WCS and Alberta gas estimate, frozen before the price is known and scored afterwards, with back-tests by year and the method."),
+    "oglab": ("Oil and gas math lab — EWMA volatility, mean reversion, square-root-of-time ranges | Chinook Forecast",
+              "Three interactive experiments with real WTI and WCS data: how long volatility should remember, how a price discount reverts to its mean, and why ranges widen with the square root of time."),
 }
 SEC2PAGE = {sec: stem for stem, secs in PAGES for sec in secs}
 
 
 def _href(sec):
+    """A page's first section links to the page itself; later sections link to their anchor."""
     stem = SEC2PAGE[sec]
-    return f"{stem}.html" if len(dict(PAGES)[stem]) == 1 else f"{stem}.html#{sec}"
+    return f"{stem}.html" if dict(PAGES)[stem][0] == sec else f"{stem}.html#{sec}"
+
+
+def write_redirect(out, old, target):
+    """Old URL -> new page (meta refresh + JS; a target without its own #anchor keeps the visitor's)."""
+    url = SITE_URL + target
+    html = ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
+            f'<title>Moved — Chinook Forecast</title><meta name="robots" content="noindex">'
+            f'<link rel="canonical" href="{url}"><meta http-equiv="refresh" content="0; url={target}">'
+            f'<script>location.replace("{target}"{"" if "#" in target else " + location.hash"});</script>'
+            f'</head><body><p>This page has moved: <a href="{target}">{url}</a></p>'
+            f'<p>本页已搬到：<a href="{target}">{url}</a></p></body></html>\n')
+    with open(os.path.join(out, f"{old}.html"), "w", encoding="utf-8") as fh:
+        fh.write(html)
 
 
 def make_pages(out, html):
@@ -363,20 +379,24 @@ def make_pages(out, html):
     # section anchors -> page links (drawer, hero buttons, JS strings)
     for sec in SEC2PAGE:
         html = html.replace(f'href="#{sec}"', f'href="{_href(sec)}"')
-    html = html.replace('ctaHref: "#data"', 'ctaHref: "data.html"').replace('href="#top"', 'href="index.html"')
+    html = html.replace('ctaHref: "#data"', f'ctaHref: "{_href("data")}"').replace('href="#top"', 'href="index.html"')
     # drawer links -> home cards
     nav = re.search(r'<nav class="dr-nav"[^>]*>(.*?)</nav>', html, re.S).group(1)
     links = re.findall(r'(<a href="([^"]+)"[^>]*>.*?</a>)', nav, re.S)
-    cards = []
-    for a, href in links:
-        sec = href.split("#")[-1].replace(".html", "") if "#" in href else href.replace(".html", "")
-        if href in ("story.html#story", "tomorrow.html", "markets.html"):   # problem card opens story.html; tomorrow has the teaser; markets is an appendix
+    # home cards, one grid per commodity group (the drawer's group headings)
+    groups = []
+    for m in re.finditer(r'<div class="dr-grp" data-i18n="([^"]+)"></div>|(<a href="([^"]+)"[^>]*>.*?</a>)', nav, re.S):
+        if m.group(1):
+            groups.append((m.group(1), []))
             continue
-        cards.append(a.replace('<a href=', '<a class="hp-card" href=', 1).replace(' style="--i:', ' data-i="')
-                     .replace('href="story.html#problem"', 'href="story.html"'))
-    cards.sort(key=lambda c: 0 if 'href="oilgas.html"' in c else 1)   # the newest commodity first
+        a, href = m.group(2), m.group(3)
+        if href == "tomorrow.html":       # tomorrow has the teaser above the cards
+            continue
+        groups[-1][1].append(a.replace('<a href=', '<a class="hp-card" href=', 1).replace(' style="--i:', ' data-i="'))
+    grids = "".join(f'<h3 class="hp-grp" data-i18n="{g}"></h3><div class="hp-grid hp-n{len(cs)}">' + "".join(cs) + "</div>"
+                    for g, cs in groups if cs)
     home = ('<section id="home"><div class="wrap"><div class="reveal"><h2 data-i18n="hp_t"></h2>'
-            '<p class="prose" data-i18n="hp_s"></p></div><div id="tmTeaser"></div><div class=\"hp-why reveal\"><h3 data-i18n=\"why_t\"></h3><div class=\"hp-why-grid\"><div><b data-i18n=\"why1_t\"></b><p data-i18n=\"why1_p\"></p></div><div><b data-i18n=\"why2_t\"></b><p data-i18n=\"why2_p\"></p></div><div><b data-i18n=\"why3_t\"></b><p data-i18n=\"why3_p\"></p></div><div><b data-i18n=\"why4_t\"></b><p data-i18n=\"why4_p\"></p></div></div></div><div class="hp-grid">' + "".join(cards) + "</div></div></section>\n")
+            '<p class="prose" data-i18n="hp_s"></p></div><div id="tmTeaser"></div><div class=\"hp-why reveal\"><h3 data-i18n=\"why_t\"></h3><div class=\"hp-why-grid\"><div><b data-i18n=\"why1_t\"></b><p data-i18n=\"why1_p\"></p></div><div><b data-i18n=\"why2_t\"></b><p data-i18n=\"why2_p\"></p></div><div><b data-i18n=\"why3_t\"></b><p data-i18n=\"why3_p\"></p></div><div><b data-i18n=\"why4_t\"></b><p data-i18n=\"why4_p\"></p></div></div></div>' + grids + "</div></section>\n")
     html = html.replace("<main>", "<main>\n" + home, 1)
     secs = [sec for _, ss in PAGES for sec in ss]
     order = [stem for stem, _ in PAGES]
@@ -438,6 +458,9 @@ def make_pages(out, html):
     page("index", [])
     for stem, shown in PAGES:
         page(stem, shown)
+    for old, target in REDIRECTS.items():
+        assert old not in dict(PAGES), old
+        write_redirect(out, old, target)
     from datetime import datetime
     today = datetime.now().strftime("%Y-%m-%d")
     urls = [SITE_URL] + [f"{SITE_URL}{p}.html" for p in order]
@@ -446,7 +469,7 @@ def make_pages(out, html):
                  + "".join(f"<url><loc>{u}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq></url>\n" for u in urls) + "</urlset>\n")
     with open(os.path.join(out, "robots.txt"), "w") as fh:
         fh.write(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n")
-    print(f"pages: index + {', '.join(order)}")
+    print(f"pages: index + {', '.join(order)}; redirects: {', '.join(f'{o}->{t}' for o, t in REDIRECTS.items())}")
 
 
 def main():
