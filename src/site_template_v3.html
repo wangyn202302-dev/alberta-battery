@@ -8,6 +8,7 @@
 <meta property="og:title" content="Alberta Battery Dispatch">
 <meta property="og:description" content="How much of the perfect-foresight profit can a 10 MW / 20 MWh battery capture in Alberta? LP, MPC, stochastic programming, weather forecasts, live forward test.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Chinook Forecast">
 <meta name="theme-color" content="#0a1324">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230a1324'/><rect x='5' y='9' width='19' height='14' rx='3' fill='none' stroke='%23f5b528' stroke-width='2.4'/><rect x='25' y='13' width='2.6' height='6' rx='1' fill='%23f5b528'/><path d='M15.5 10.5l-4.5 6.2h3.6l-1 4.8 4.6-6.3h-3.6z' fill='%2322c3cf'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -463,7 +464,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 <header class="site">
   <div class="wrap">
     <button id="menuBtn" class="pill-btn" type="button" aria-controls="drawer" aria-expanded="false" aria-haspopup="dialog"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mlab" data-i18n="menu"></span></button>
-    <a class="brand" href="#top" aria-label="Alberta Battery">
+    <a class="brand" href="#top" aria-label="Chinook Forecast">
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="21" height="16" rx="3.5" fill="none" stroke="#f5b528" stroke-width="2.4"/><rect x="25" y="13" width="3" height="6" rx="1" fill="#f5b528"/><path d="M15 10l-5 7h4l-1 5 5-7h-4z" fill="#22c3cf"/></svg>
       <span data-i18n="brand"></span>
     </a>
@@ -715,7 +716,7 @@ footer a.gh:hover { background: rgba(255,255,255,.08); }
 // ------------------------------------------------------------------ text
 const T = {
 zh: {
-  brand: "阿尔伯塔电池", home: "首页", prev: "上一页", next: "下一页",
+  brand: "Chinook Forecast", home: "首页", prev: "上一页", next: "下一页",
   hp_t: "从哪里开始看", hp_s: "每张卡片是一个独立页面。想先看个大概，从“问题”开始；想直接动手，去“数学实验室”或“设计电池”。",
   nav1: "问题", nav_story: "一天的故事", nav2: "数据", nav_sizer: "设计电池", nav3: "历程", nav4: "关键因素", nav5: "实盘测试", nav6: "方法与诚实",
   menu: "菜单", close: "关闭", top: "回到顶部", menu_title: "目录", menu_hint: "十个部分：每一节末尾都有“背后的数学”，后面是北美市场和数学实验室。",
@@ -851,13 +852,13 @@ zh: {
 <li><b>数据来源：</b>AESO 逐小时池价和负荷（AESO ETS 公开报表）；Open-Meteo Previous Runs API（历史天气预报存档，7 个阿尔伯塔站点的温度、100 米风速、短波辐射）；ERA5 再分析（实际天气，只用于“神谕”对照）。</li>
 </ul>`,
   check: "可复现性检查：本页的逐日调度由 src/build_site.py 调用项目自己的模块重新计算，{n} 天的日利润与 results/v7 的回测结果相比，最大差值 D_weather {d} 加元、完美预知 {p} 加元。",
-  foot: "阿尔伯塔电池调度项目 · 仅供学习研究，不构成投资建议",
+  foot: "Chinook Forecast · 阿尔伯塔电价预测与电池研究 · 仅供学习研究，不构成投资建议",
   built: "生成于",
   load_err: "数据加载失败。请用本地静态服务器打开（例如 python -m http.server --directory site），不要直接双击文件。",
   na: "—",
 },
 en: {
-  brand: "Alberta Battery", home: "Home", prev: "Previous", next: "Next",
+  brand: "Chinook Forecast", home: "Home", prev: "Previous", next: "Next",
   hp_t: "Where to start", hp_s: "Each card opens its own page. For the big picture start with “The problem”; to play, jump to the Math Lab or the battery designer.",
   nav1: "Problem", nav_story: "Story", nav2: "Data", nav_sizer: "Sizer", nav3: "Journey", nav4: "What matters", nav5: "Live test", nav6: "Methods",
   menu: "Menu", close: "Close", top: "Back to top", menu_title: "Contents", menu_hint: "Ten sections — each ends with “the math behind it”, then North America and the Math Lab.",
@@ -993,7 +994,7 @@ en: {
 <li><b>Data:</b> AESO hourly pool price and load (AESO ETS public reports); Open-Meteo Previous Runs API (archived forecasts of temperature, 100 m wind and shortwave radiation at 7 Alberta sites); ERA5 reanalysis (observed weather, oracle comparison only).</li>
 </ul>`,
   check: "Reproducibility check: the daily schedules on this page are recomputed by src/build_site.py with the project's own modules; over {n} days the daily profits match the results/v7 backtest with a max difference of {d} CAD (D_weather) and {p} CAD (perfect foresight).",
-  foot: "Alberta battery dispatch project · for learning and research, not investment advice",
+  foot: "Chinook Forecast · Alberta power price forecast & battery study · for learning and research, not investment advice",
   built: "Built",
   load_err: "Could not load data. Serve the folder with a local static server (e.g. python -m http.server --directory site) instead of opening the file directly.",
   na: "—",

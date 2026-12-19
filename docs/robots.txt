@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://wangyn202302-dev.github.io/alberta-battery/sitemap.xml

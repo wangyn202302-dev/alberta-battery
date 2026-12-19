@@ -18,7 +18,7 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PRICE_FILE = os.path.join(ROOT, "data", "pool_price.csv")
-SITE = "https://wangyn202302-dev.github.io/alberta-battery/"
+SITE = os.environ.get("SITE_URL", "https://chinookforecast.github.io/")
 CHEAP_H, PEAK_H, TRACK_DAYS = 4, 3, 14
 
 
@@ -101,7 +101,7 @@ def feed_xml(data, old_items=()):
             f"<pubDate>{now}</pubDate><description>{escape(desc)}</description></item>")
     items = [item] + [i for i in old_items if f"ab-{n['date']}<" not in i][:29]
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
-            "<title>Alberta power price — tomorrow</title>"
+            "<title>Chinook Forecast — Alberta power price tomorrow</title>"
             f"<link>{SITE}tomorrow.html</link>"
             "<description>A daily forecast of tomorrow's hourly Alberta (AESO) pool price: cheapest and priciest hours, spike chance.</description>"
             "<language>en-ca</language>" + "".join(items) + "</channel></rss>\n")
@@ -127,7 +127,7 @@ def share_image(data, path):
     ax.set_axisbelow(True)
     ax.set_ylabel("C$/MWh", color="#aab4c8", fontsize=12)
     d = datetime.strptime(n["date"], "%Y-%m-%d").strftime("%a %b %-d, %Y")
-    fig.text(0.07, 0.9, "Alberta power price forecast", color="#f5b528", fontsize=17, weight="bold")
+    fig.text(0.07, 0.9, "Chinook Forecast · Alberta power price", color="#f5b528", fontsize=17, weight="bold")
     fig.text(0.07, 0.81, d, color="white", fontsize=30, weight="bold")
     ps = "n/a" if n.get("p_spike") is None else ("<1%" if n["p_spike"] < 0.01 else f"{round(100 * n['p_spike'])}%")
     info = [("cheapest", f"{c['start']:02d}–{c['start'] + c['len']:02d}h", "#3ccf8e"), ("priciest", f"{p['start']:02d}–{p['start'] + p['len']:02d}h", "#ff6b6b"),

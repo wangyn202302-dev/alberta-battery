@@ -37,7 +37,7 @@ import rolling_mpc as rm                              # noqa: E402
 import baselines as bl                                # noqa: E402
 from battery_lp import solve_day                      # noqa: E402
 
-SITE = "docs"
+SITE = ".site"   # local clone of chinookforecast.github.io (docs/ only redirects)
 CHAMP_START = pd.Timestamp("2025-03-01")
 HOLD = "2026-01-01"
 FC_HIST = "data/paper/fc_history.csv"
@@ -318,11 +318,11 @@ PAGES = [  # (file stem, sections shown)
     ("markets", ["markets"]),
     ("lab", ["lab"]),
 ]
-SITE_URL = "https://wangyn202302-dev.github.io/alberta-battery/"   # change when the site moves
+SITE_URL = os.environ.get("SITE_URL", "https://chinookforecast.github.io/")
 META = {  # page -> (title, description) — written for search engines, in English
-    "index": ("Alberta power price forecast & grid battery study",
+    "index": ("Chinook Forecast — Alberta power price forecast & grid battery study",
               "Tomorrow's hourly Alberta (AESO) pool price forecast, updated nightly, plus an interactive study of how much a grid battery can earn: LP, MPC, stochastic programming, weather."),
-    "tomorrow": ("Alberta electricity price tomorrow — hourly AESO pool price forecast",
+    "tomorrow": ("Alberta electricity price tomorrow — hourly AESO pool price forecast | Chinook Forecast",
                  "Forecast of tomorrow's hourly Alberta pool price: cheapest and most expensive hours, chance of a price spike, and a public track record of forecast vs actual. Updated every night."),
     "story": ("How a grid battery makes money in Alberta — one day, hour by hour",
               "Buy low, sell high: a 10 MW / 20 MWh battery in Alberta's power market, explained with a real day and a linear program."),

@@ -16,3 +16,4 @@ data/markets/*.csv
 !data/markets/battery_daily.csv
 !data/markets/correlations.csv
 data/social/
+.site/

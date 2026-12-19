@@ -1,6 +1,6 @@
 # Alberta battery storage dispatch
 
-**Live site:** https://wangyn202302-dev.github.io/alberta-battery/
+**Live site:** https://chinookforecast.github.io/
 
 
 How much money can a 10 MW / 20 MWh battery make in Alberta's electricity market (AESO pool price), and how close can realistic strategies get to the theoretical maximum?
