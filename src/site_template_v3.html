@@ -1654,18 +1654,19 @@ function renderMatters() {
 // ------------------------------------------------------------------ interactive modules (site_modules/*.js)
 const MODS = { story: false, sizer: false, live: false, lab: false, mk: false, tm: false };
 function initModules() {
-  try { if (window.Story) { Story.init(document.getElementById("storyBox"), { lang, dataUrl: "data/story.json", ctaHref: "#data" }); MODS.story = true; } }
+  try { if (document.getElementById("storyBox") && window.Story) { Story.init(document.getElementById("storyBox"), { lang, dataUrl: "data/story.json", ctaHref: "#data" }); MODS.story = true; } }
   catch (e) { console.error("Story", e); }
-  try { if (window.Sizer && window.Chart) { Sizer.init(document.getElementById("sizerBox"), { lang, dataUrl: "data/sizer.json" }); MODS.sizer = true; } }
+  try { if (document.getElementById("sizerBox") && window.Sizer && window.Chart) { Sizer.init(document.getElementById("sizerBox"), { lang, dataUrl: "data/sizer.json" }); MODS.sizer = true; } }
   catch (e) { console.error("Sizer", e); }
-  try { if (window.Live) { Live.init(document.getElementById("liveMod"), { lang, dataUrl: "data/live.json" }); MODS.live = true; } }
+  try { if (document.getElementById("liveMod") && window.Live) { Live.init(document.getElementById("liveMod"), { lang, dataUrl: "data/live.json" }); MODS.live = true; } }
   catch (e) { console.error("Live", e); }
-  try { if (window.Tomorrow && window.Chart) { Tomorrow.init(document.getElementById("tomorrowMod"), { lang, dataUrl: "data/tomorrow.json" });
-    const tz = document.getElementById("tmTeaser"); if (tz) Tomorrow.teaser(tz, { lang, href: "tomorrow.html" }); MODS.tm = true; } }
+  try { if (window.Tomorrow && window.Chart) { const tm = document.getElementById("tomorrowMod");
+    if (tm) Tomorrow.init(tm, { lang, dataUrl: "data/tomorrow.json" });
+    const tz = document.getElementById("tmTeaser"); if (tz) Tomorrow.teaser(tz, { lang, href: "tomorrow.html" }); MODS.tm = !!(tm || tz); } }
   catch (e) { console.error("Tomorrow", e); }
-  try { if (window.Markets && window.Chart) { Markets.init(document.getElementById("marketsMod"), { lang, dataUrl: "data/markets.json" }); MODS.mk = true; } }
+  try { if (document.getElementById("marketsMod") && window.Markets && window.Chart) { Markets.init(document.getElementById("marketsMod"), { lang, dataUrl: "data/markets.json" }); MODS.mk = true; } }
   catch (e) { console.error("Markets", e); }
-  try { if (window.MathLab && window.Chart) { MathLab.init(document.getElementById("mathlab"), { lang, dataBase: "data/" }); MODS.lab = true; } }
+  try { if (document.getElementById("mathlab") && window.MathLab && window.Chart) { MathLab.init(document.getElementById("mathlab"), { lang, dataBase: "data/" }); MODS.lab = true; } }
   catch (e) { console.error("MathLab", e); }
 }
 function modulesLang() {
@@ -1744,9 +1745,11 @@ window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
 toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
 
 // ------------------------------------------------------------------ boot
+// each page only carries its own sections, so a renderer whose section is absent just skips
+function runSafe(fn) { try { fn(); } catch (e) { if (!(e instanceof TypeError)) console.error(fn.name, e); } }
 function renderAll() {
-  applyText(); renderLP(); renderStats(); renderHeroCap(); renderDay(); renderMonthly(); renderPhases(); renderJourney();
-  renderMap(); renderMatters(); renderCheck();
+  [applyText, renderLP, renderStats, renderHeroCap, renderDay, renderMonthly, renderPhases, renderJourney,
+   renderMap, renderMatters, renderCheck].forEach(runSafe);
   if (reduceMotion && hero.frame) hero.frame(9000);
 }
 function setLang(l) {
@@ -1765,28 +1768,31 @@ Promise.all([fetch("data/summary.json").then((r) => r.json()), fetch("data/days.
   .then(([s, d]) => {
     S = s; D = d; dayKeys = Object.keys(D).sort();
     const dp = document.getElementById("datePick");
-    dp.min = dayKeys[0]; dp.max = dayKeys[dayKeys.length - 1];
     curDay = D["2026-08-26"] ? "2026-08-26" : dayKeys[dayKeys.length - 1];
-    dp.value = curDay;
-    dp.addEventListener("change", () => dp.value && setDay(dp.value));
-    document.getElementById("prevDay").addEventListener("click", () => { const i = dayKeys.indexOf(curDay); if (i > 0) setDay(dayKeys[i - 1]); });
-    document.getElementById("nextDay").addEventListener("click", () => { const i = dayKeys.indexOf(curDay); if (i < dayKeys.length - 1) setDay(dayKeys[i + 1]); });
+    if (dp) {
+      dp.min = dayKeys[0]; dp.max = dayKeys[dayKeys.length - 1];
+      dp.value = curDay;
+      dp.addEventListener("change", () => dp.value && setDay(dp.value));
+      document.getElementById("prevDay").addEventListener("click", () => { const i = dayKeys.indexOf(curDay); if (i > 0) setDay(dayKeys[i - 1]); });
+      document.getElementById("nextDay").addEventListener("click", () => { const i = dayKeys.indexOf(curDay); if (i < dayKeys.length - 1) setDay(dayKeys[i + 1]); });
+    }
     document.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => setDay(pick(b.dataset.pick))));
     if (!window.Chart) throw new Error("Chart.js failed to load");
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     renderAll();
-    startHero();
+    if (document.getElementById("top")) runSafe(startHero);
     if (/[?&]bottom\b/.test(location.search)) setTimeout(() => window.scrollTo({ top: 1e7, behavior: "instant" }), 300);   // screenshot helper
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
     window.matchMedia("(max-width: 639px)").addEventListener("change", renderAll);
-    let mapW = document.getElementById("mapBox").clientWidth, rt = 0;
-    window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+    const mapBox = document.getElementById("mapBox");
+    let mapW = mapBox ? mapBox.clientWidth : 0, rt = 0;
+    if (mapBox) window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
       const w = document.getElementById("mapBox").clientWidth; if (Math.abs(w - mapW) > 40) { mapW = w; renderMap(); } }, 200); });
   })
   .catch((e) => {
     console.error(e);
     const m = document.createElement("p"); m.className = "err"; m.textContent = t("load_err") + " (" + e.message + ")";
-    document.querySelector(".hero-text").appendChild(m);
+    (document.querySelector(".hero-text") || document.querySelector("main")).appendChild(m);
   });
 </script>
 </body>

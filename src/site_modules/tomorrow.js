@@ -27,6 +27,10 @@
       math_t: "∑ How the forecast is made",
       teaser: "Tomorrow in Alberta", t_cheap: "cheapest", t_peak: "priciest", t_spike: "spike chance", t_open: "Open the forecast →",
       updated: "Updated every night around 00:10 Mountain time.",
+      rel_today: "Today", rel_tom: "Tomorrow", rel_past: "Latest available",
+      teaser_today: "Today in Alberta", teaser_past: "Latest Alberta forecast",
+      next_due: "This is today's forecast. Tomorrow's comes out tonight around 00:10 Mountain time.",
+      alert_today: "today", alert_tom: "tomorrow",
     },
     zh: {
       kicker: "阿尔伯塔电力池价 · 预测", for: "预测日期", made: "冻结于", model: "最新一次模型结果（今晚的正式计划出来后会替换）",
@@ -49,6 +53,10 @@
       math_t: "∑ 预测是怎么做出来的",
       teaser: "明天的阿尔伯塔电价", t_cheap: "最便宜", t_peak: "最贵", t_spike: "尖峰概率", t_open: "查看预测 →",
       updated: "每天山地时间 00:10 左右更新。",
+      rel_today: "今天", rel_tom: "明天", rel_past: "最近一次",
+      teaser_today: "今天的阿尔伯塔电价", teaser_past: "最近一次阿尔伯塔电价预测",
+      next_due: "这是今天的预测。明天的预测今晚山地时间 00:10 左右出来。",
+      alert_today: "今天", alert_tom: "明天",
     },
   };
   const t = (k, v) => { let s = TX[lang][k]; if (v) Object.entries(v).forEach(([a, b]) => (s = s.split("{" + a + "}").join(b))); return s; };
@@ -63,6 +71,17 @@
     const x = new Date(d + "T12:00:00");
     return x.toLocaleDateString(lang === "zh" ? "zh-CN" : "en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   }
+  // The forecast for day D is frozen just after midnight Alberta time, so during D it is
+  // "today's" forecast; label it relative to the Alberta calendar date, not always "tomorrow".
+  function abToday() {
+    const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Edmonton", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const g = (k) => p.find((x) => x.type === k).value;
+    return `${g("year")}-${g("month")}-${g("day")}`;
+  }
+  function rel(d) {
+    const days = Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(abToday() + "T00:00:00Z")) / 864e5);
+    return days === 0 ? "today" : days === 1 ? "tom" : days < 0 ? "past" : "future";
+  }
   function spikeWord(p) { return p == null ? ["–", ""] : p < 0.1 ? [t("spike_lo"), "lo"] : p < 0.3 ? [t("spike_mid"), "mid"] : [t("spike_hi"), "hi"]; }
   function base() {
     const tx = css("--text-2", "#9aa4b2"), gr = css("--border", "rgba(127,127,127,.2)");
@@ -74,13 +93,14 @@
     Object.values(charts).forEach((c) => c.destroy()); charts = {}; root.innerHTML = "";
     const n = D.next, H = n.hours;
     // ---- headline card
-    if (D.alert) root.appendChild(el("div", "tm-alert", lang === "zh" ? `⚠️ <b>尖峰预警</b>：明天出现电价尖峰的概率是 <b>${pct(n.p_spike)}</b>，最可能在 ${blk(n.peak)}。`
-      : `⚠️ <b>Spike watch</b>: tomorrow has a <b>${pct(n.p_spike)}</b> chance of a price spike, most likely ${blk(n.peak)}.`));
+    const r = rel(n.date), when = r === "today" ? t("alert_today") : r === "tom" ? t("alert_tom") : dateLabel(n.date);
+    if (D.alert) root.appendChild(el("div", "tm-alert", lang === "zh" ? `⚠️ <b>尖峰预警</b>：${when}出现电价尖峰的概率是 <b>${pct(n.p_spike)}</b>，最可能在 ${blk(n.peak)}。`
+      : `⚠️ <b>Spike watch</b>: ${when} has a <b>${pct(n.p_spike)}</b> chance of a price spike, most likely ${blk(n.peak)}.`));
     const top = el("div", "tm-card tm-top");
     const sw = spikeWord(n.p_spike);
     top.innerHTML = `<div class="tm-kick">${t("kicker")}</div>
-      <h3 class="tm-date">${t("for")} · ${dateLabel(n.date)}</h3>
-      <p class="tm-run">${n.source === "plan" ? t("made") + " " + (n.run || "") : t("model")} · ${t("updated")}</p>
+      <h3 class="tm-date">${t("for")} · ${r === "future" ? "" : `<span class="tm-rel tm-rel-${r}">${t("rel_" + r)}</span> `}${dateLabel(n.date)}</h3>
+      <p class="tm-run">${n.source === "plan" ? t("made") + " " + (n.run || "") : t("model")} · ${r === "today" ? t("next_due") : t("updated")}</p>
       <div class="tm-tiles">
         <div class="tm-tile good"><span>${t("cheap", { k: n.cheap.len })}</span><b>${blk(n.cheap)}</b><small>≈ C$${fmt(n.cheap.mean)}/MWh</small></div>
         <div class="tm-tile bad"><span>${t("peak", { k: n.peak.len })}</span><b>${blk(n.peak)}</b><small>≈ C$${fmt(n.peak.mean)}/MWh</small></div>
@@ -158,7 +178,7 @@
   function renderTeaser() {
     if (!tz || !D) return;
     const n = D.next;
-    tz.el.innerHTML = `<a class="tm-teaser${D.alert ? " alert" : ""}" href="${tz.href}"><span class="tm-t-k">⚡ ${t("teaser")} · ${n.date.slice(5)}</span>
+    tz.el.innerHTML = `<a class="tm-teaser${D.alert ? " alert" : ""}" href="${tz.href}"><span class="tm-t-k">⚡ ${t({ today: "teaser_today", past: "teaser_past" }[rel(n.date)] || "teaser")} · ${n.date.slice(5)}</span>
       <span><small>${t("t_cheap")}</small><b class="g">${blk(n.cheap)}</b></span>
       <span><small>${t("t_peak")}</small><b class="r">${blk(n.peak)}</b></span>
       <span><small>${t("t_spike")}</small><b>${pct(n.p_spike)}</b></span>

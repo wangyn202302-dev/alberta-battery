@@ -378,10 +378,26 @@ def make_pages(out, html):
         stem = href.split("#")[0].replace(".html", "")
         titles.setdefault(stem, m.group(1) if m else stem)
 
+    def cut(h, start, end):
+        """Remove the block that opens with `start` and runs to the first `end` after it."""
+        i = h.find(start)
+        assert i >= 0, start
+        j = h.index(end, i) + len(end)
+        return h[:i] + h[j:]
+
     def page(stem, shown):
-        css = ("" if stem == "index" else "#home, ") + ", ".join(f"#{s}" for s in secs if s not in shown) + " { display: none !important; }"
+        # Each page carries only its own sections (not hidden copies of the whole site),
+        # so search engines see distinct pages; the JS skips renderers whose section is absent.
+        css = ""
+        h0 = html
+        for s in secs:
+            if s not in shown:
+                h0 = cut(h0, f'<section id="{s}"', "</section>")
         if stem != "index":
-            css += " .hero, .stats-band { display: none !important; } main { padding-top: 8px; }"
+            h0 = cut(h0, '<section id="home">', "</section>")
+            h0 = cut(h0, '<div class="hero" id="top">', '<div class="scroll-cue" aria-hidden="true"></div>\n</div>')
+            h0 = cut(h0, '<div class="stats-band" id="statsBand">', "</p>\n  </div>\n</div>")
+            css += "main { padding-top: 8px; }"
             i = order.index(stem)
             prev_s, next_s = (order[i - 1] if i > 0 else "index"), (order[i + 1] if i + 1 < len(order) else None)
             pn = '<nav class="pg-nav"><div class="wrap">'
@@ -391,9 +407,9 @@ def make_pages(out, html):
             pn += "</div></nav>"
             crumb = (f'<div class="crumb"><div class="wrap"><a href="index.html" data-i18n="home"></a>'
                      f'<span>›</span><span data-i18n="{titles[stem]}"></span></div></div>')
-            h = html.replace("<main>", crumb + "\n<main>", 1).replace("</main>", "</main>\n" + pn, 1)
+            h = h0.replace("<main>", crumb + "\n<main>", 1).replace("</main>", "</main>\n" + pn, 1)
         else:
-            h = html
+            h = h0
         url = SITE_URL + ("" if stem == "index" else f"{stem}.html")
         ttl, desc = META.get(stem, META["index"])
         head = (f'<link rel="canonical" href="{url}"><meta property="og:url" content="{url}">'
@@ -403,7 +419,7 @@ def make_pages(out, html):
         h = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{desc}">', h, count=1)
         h = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{ttl}">', h, count=1)
         h = re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{desc}">', h, count=1)
-        h = h.replace("<!--PAGESTYLE-->", head + f"<style>{css}</style>").replace("<body>", f'<body data-page="{stem}">', 1)
+        h = h.replace("<!--PAGESTYLE-->", head + (f"<style>{css}</style>" if css else "")).replace("<body>", f'<body data-page="{stem}">', 1)
         for a, href in links:   # mark the current page in the drawer
             if href.split("#")[0] == f"{stem}.html":
                 h = h.replace(a, a.replace("<a ", '<a class="active" aria-current="page" ', 1), 1)
