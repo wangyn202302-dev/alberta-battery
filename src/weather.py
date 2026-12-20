@@ -90,8 +90,9 @@ def _chunks():
     return [("2024-12-31", "2025-12-31"), ("2026-01-01", "2026-12-09")]
 
 
-def fetch(force: bool = False):
-    """Download (once) and cache. 2 + 2 multi-location requests in total."""
+def fetch(force: bool = False, era5: bool = True):
+    """Download (once) and cache. 2 + 2 multi-location requests in total.
+    era5=False fetches only the Previous Runs archive, which is all paper_trade.py needs."""
     os.makedirs(DIR, exist_ok=True)
     lat = ",".join(str(v[0]) for v in LOCS.values())
     lon = ",".join(str(v[1]) for v in LOCS.values())
@@ -105,7 +106,7 @@ def fetch(force: bool = False):
             parts.append(_to_long(js, pv))
             time.sleep(5)
         pd.concat(parts).to_csv(FC_FILE, index=False)
-    if force or not os.path.exists(ERA_FILE):
+    if era5 and (force or not os.path.exists(ERA_FILE)):
         parts = []
         for a, b in _chunks():
             print(f"era5 {a}..{b}", flush=True)

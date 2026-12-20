@@ -61,17 +61,33 @@ jobs:
           assert off == -6, "this runner's time zone data does not have Alberta's permanent UTC-6 yet"
           PY
 
-      - name: Restore weather archive and model cache
-        uses: actions/cache@v4
+      # --- live only: the weather archive (a fixed file, downloaded once) and the monthly model cache
+      - name: Restore weather archive
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        id: wx
+        uses: actions/cache/restore@v4
         with:
-          path: |
-            data/weather
-            data/paper/cache
-          key: nightly-state-${{ github.run_id }}
-          restore-keys: nightly-state-
+          path: data/weather/forecast_raw.csv
+          key: weather-archive-v1
 
-      - name: Weather archive (downloaded once, then cached)
-        run: test -f data/weather/forecast_raw.csv || python src/weather.py
+      - name: Download weather archive
+        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.wx.outputs.cache-hit != 'true'
+        run: python -c "import sys; sys.path.insert(0, 'src'); import weather; weather.fetch(era5=False)"
+
+      - name: Save weather archive
+        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.wx.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/weather/forecast_raw.csv
+          key: weather-archive-v1
+
+      - name: Restore model cache
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/paper/cache
+          key: paper-cache-${{ github.run_id }}
+          restore-keys: paper-cache-
 
       - name: Check (build and test, nothing published)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
@@ -89,3 +105,10 @@ jobs:
           git config --global user.name "chinook-nightly"
           git config --global user.email "279909891+wangyn202302-dev@users.noreply.github.com"
           bash src/nightly.sh
+
+      - name: Save model cache
+        if: always() && (github.event_name == 'schedule' || inputs.mode == 'live')
+        uses: actions/cache/save@v4
+        with:
+          path: data/paper/cache
+          key: paper-cache-${{ github.run_id }}
