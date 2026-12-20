@@ -291,7 +291,7 @@ $$\widehat{\text{AB}}_t=\text{HH}_t\cdot\exp\!\big(\mu_b+\varphi_b^{L}(b_{t-L}-\
           now_t: "Alberta estimate error two months ahead, by year", now_wcs: "WCS: average miss, US$/bbl", now_gas: "Alberta gas: average miss, %", naive: "copy the last official number",
           m_t: "Method and honesty", m: [
             "<b>Data.</b> WTI and Henry Hub daily spot prices from the U.S. Energy Information Administration (published 2–3 trading days late); USD/CAD from the Bank of Canada; WCS and the Alberta gas price from the Government of Alberta's Economic Dashboard (monthly, about two months late).",
-            "<b>What is frozen, when.</b> The nightly run at about 00:10 Mountain time saves the range for the trading day that is starting. Monthly estimates are saved once a month has ended. Frozen files are never edited; they are public in the project's GitHub repository (data/oilgas/).",
+            "<b>What is frozen, when.</b> The nightly run at about 23:30 Mountain time saves the range for the next trading day. Monthly estimates are saved once a month has ended. Frozen files are never edited; they are public in the project's GitHub repository (data/oilgas/).",
             "<b>No look-ahead.</b> Every back-test number on this site is made with only the data that existed at the time — the same code path as the live forecast.",
             "<b>What we do not claim.</b> We do not forecast direction: tested on 15 years of data, no simple model beats \u201ctomorrow = today\u201d for the middle of the range. Daily WCS and AECO prices are sold commercially, so Alberta's own prices are estimated monthly, not daily.",
             "<b>Known weak spots.</b> Henry Hub spot can jump tenfold in a cold snap; the range widens only after the first jump. U.S. holidays have no price; those frozen days are dropped, not counted as hits." ] },
@@ -304,7 +304,7 @@ $$\widehat{\text{AB}}_t=\text{HH}_t\cdot\exp\!\big(\mu_b+\varphi_b^{L}(b_{t-L}-\
           now_t: "提前两个月估算阿尔伯塔价格的误差，按年份", now_wcs: "WCS：平均偏差，美元/桶", now_gas: "阿省气价：平均偏差，%", naive: "照抄最新官方数字",
           m_t: "方法与诚实", m: [
             "<b>数据。</b>WTI 和 Henry Hub 每日现货价来自美国能源信息署 EIA（晚 2–3 个交易日公布）；美元兑加元汇率来自加拿大央行；WCS 和阿尔伯塔气价来自阿尔伯塔政府经济仪表盘（按月，大约晚两个月）。",
-            "<b>什么时候冻结什么。</b>每晚山地时间 00:10 左右，存下当天开始的交易日的区间；月度估算在那个月结束后存下。冻结文件从不修改，公开在项目的 GitHub 仓库（data/oilgas/）。",
+            "<b>什么时候冻结什么。</b>每晚山地时间 23:30 左右，存下下一个交易日的区间；月度估算在那个月结束后存下。冻结文件从不修改，公开在项目的 GitHub 仓库（data/oilgas/）。",
             "<b>不偷看未来。</b>网站上每个回测数字，都只用当时已有的数据，和实盘预测走的是同一套代码。",
             "<b>我们不声称什么。</b>我们不预测涨跌方向：用 15 年数据检验，没有哪个简单模型能在区间中间值上赢过“明天 = 今天”。每日 WCS 和 AECO 价格是收费数据，所以阿尔伯塔本地价格只能按月估算，做不到按天。",
             "<b>已知的弱点。</b>Henry Hub 现货在寒潮里可能一下涨十倍，区间要等第一次跳涨之后才会变宽。美国节假日没有价格，那些冻结的日子直接去掉，不算命中。" ] },

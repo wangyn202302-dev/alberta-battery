@@ -556,7 +556,7 @@ def main():
     pf_tot = sum(days[d]["pf"]["profit"] for d in ch_days)
     ch_tot = sum(days[d]["ch"]["profit"] for d in ch_days)
     summary = dict(
-        built=pd.Timestamp.now(tz="America/Edmonton").strftime("%Y-%m-%d %H:%M %Z"),
+        built=pd.Timestamp.now(tz="America/Edmonton").strftime("%Y-%m-%d %H:%M") + " MT",
         first_day=dlist[0], last_day=dlist[-1], first_champ_day=ch_days[0],
         battery=dict(power=cfg.POWER_MW, energy=cfg.ENERGY_MWH, eta_c=cfg.ETA_CHARGE, eta_d=cfg.ETA_DISCHARGE,
                      soc0=cfg.SOC_START, wear=cfg.DEGRADATION_PER_MWH),

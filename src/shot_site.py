@@ -70,6 +70,12 @@ def main(site: str, outdir: str) -> int:
                     resp = page.goto(base + p, wait_until="networkidle", timeout=45000)
                     if resp is None or resp.status != 200:
                         errs.append(f"HTTP {resp.status if resp else 'no response'}")
+                    # sections and charts appear as they scroll into view: scroll through the page first
+                    h = page.evaluate("document.documentElement.scrollHeight")
+                    for y in range(0, h + size[1], size[1] // 2):
+                        page.evaluate(f"window.scrollTo(0, {y})")
+                        page.wait_for_timeout(120)
+                    page.evaluate("window.scrollTo(0, 0)")
                     page.wait_for_timeout(1500)                 # charts animate in
                     page.screenshot(path=os.path.join(outdir, f"{name}_{view}.png"), full_page=True)
                 except Exception as e:                          # noqa: BLE001

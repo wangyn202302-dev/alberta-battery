@@ -76,8 +76,8 @@ def daily_layer(d, today):
     fr = pd.read_csv(fpath, parse_dates=["target", "last_obs"]) if os.path.exists(fpath) else pd.DataFrame(
         columns=["series", "target", "frozen_at", "last_obs", "h", "last", "p10", "p50", "p90", "actual", "hit"])
     out = {}
-    # The nightly run (~00:10 Alberta) freezes the trading day that is just starting; a run later
-    # in the day freezes the next one, so no frozen range ever overlaps a session already under way.
+    # A run after midnight (before 06:00) freezes the trading day that is just starting; a run later
+    # in the day (the nightly runs from 23:25) freezes the next one, so no frozen range ever overlaps a session already under way.
     now = datetime.now(TZ)
     target = today if (today.weekday() < 5 and now.hour < 6) else next_bday(today)
     for c in SERIES:

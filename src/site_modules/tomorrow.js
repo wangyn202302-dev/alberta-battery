@@ -26,10 +26,10 @@
       rss: "Subscribe (RSS)", rss_s: "Paste this into any feed reader to get tomorrow's forecast every night.",
       math_t: "∑ The math, proved",
       teaser: "Tomorrow in Alberta", t_cheap: "cheapest", t_peak: "priciest", t_spike: "spike chance", t_open: "Open the forecast →",
-      updated: "Updated every night around 00:10 Mountain time.",
+      updated: "Updated every night around 23:30 Mountain time.",
       rel_today: "Today", rel_tom: "Tomorrow", rel_past: "Latest available",
       teaser_today: "Today in Alberta", teaser_past: "Latest Alberta forecast",
-      next_due: "This is today's forecast. Tomorrow's comes out tonight around 00:10 Mountain time.",
+      next_due: "This is today's forecast. Tomorrow's comes out tonight around 23:30 Mountain time.",
       alert_today: "today", alert_tom: "tomorrow",
       band: "80% range", a_band: "Each hour has an 80% chance of landing in the shaded range. The widest is <b>{h}</b>: anywhere from about C${lo} to C${hi}/MWh.",
       band_track: "The 80% range held the price in <b>{c}%</b> of hours over these {n} days, and <b>{b}%</b> of {k} days replayed since {s} (target 80%).",
@@ -55,10 +55,10 @@
       rss: "订阅（RSS）", rss_s: "把这个地址放进任何 RSS 阅读器，每天晚上自动收到明天的预测。",
       math_t: "∑ 数学证明",
       teaser: "明天的阿尔伯塔电价", t_cheap: "最便宜", t_peak: "最贵", t_spike: "尖峰概率", t_open: "查看预测 →",
-      updated: "每天山地时间 00:10 左右更新。",
+      updated: "每天山地时间 23:30 左右更新。",
       rel_today: "今天", rel_tom: "明天", rel_past: "最近一次",
       teaser_today: "今天的阿尔伯塔电价", teaser_past: "最近一次阿尔伯塔电价预测",
-      next_due: "这是今天的预测。明天的预测今晚山地时间 00:10 左右出来。",
+      next_due: "这是今天的预测。明天的预测今晚山地时间 23:30 左右出来。",
       alert_today: "今天", alert_tom: "明天",
       band: "80% 区间", a_band: "每个小时的实际电价有 80% 的把握落在阴影里。最宽的是 <b>{h}</b>：每 MWh 大约 {lo} 到 {hi} 加元都有可能。",
       band_track: "这 {n} 天里，80% 区间命中了 <b>{c}%</b> 的小时；{s} 以来回放 {k} 天，命中 <b>{b}%</b>（目标 80%）。",
@@ -117,8 +117,8 @@
     const inC = (h) => h >= n.cheap.start && h < n.cheap.start + n.cheap.len, inP = (h) => h >= n.peak.start && h < n.peak.start + n.peak.len;
     const good = css("--good", "#22a06b"), bad = css("--bad", "#e5484d"), mid = css("--text-2", "#8a94a6");
     const bandDs = (lo, hi, col, type) => (lo && hi ? [
-      { type, label: t("band"), data: lo, borderColor: "transparent", backgroundColor: "transparent", pointRadius: 0, order: 0, tension: 0.25 },
-      { type, label: t("band"), data: hi, borderColor: "transparent", backgroundColor: col, fill: "-1", pointRadius: 0, order: 0, tension: 0.25 }] : []);
+      { type, label: t("band"), data: lo, borderColor: "transparent", backgroundColor: "transparent", pointRadius: 0, order: 5, tension: 0.25 },
+      { type, label: t("band"), data: hi, borderColor: "transparent", backgroundColor: col, fill: "-1", pointRadius: 0, order: 5, tension: 0.25 }] : []);
     charts.top = new Chart(cv, { type: "bar", data: { labels: H.map((_, h) => hh(h)), datasets: [{ label: t("fc"), data: H, borderRadius: 4, order: 1,
       backgroundColor: H.map((_, h) => (inC(h) ? good : inP(h) ? bad : mid + "88")) }, ...bandDs(n.lo, n.hi, "rgba(245,181,40,.18)", "line")] },
       options: Object.assign(base(), { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (i) => "C$ " + fmt(i.raw, 1) + " /MWh" } } } }) });
