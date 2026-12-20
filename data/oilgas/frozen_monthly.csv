@@ -1,2 +1,2 @@
-month,frozen_at,lag,wcs,wcs_lo,wcs_hi,gas,gas_lo,gas_hi,wcs_actual,gas_actual,wcs_hit,gas_hit
-2026-11,2026-12-19 17:34,1,69.0700,64.2100,73.9000,1.5230,1.1190,1.8620,,,,
+month,frozen_at,lag,wcs,wcs_lo,wcs_hi,gas,gas_lo,gas_hi,wcs_actual,gas_actual,wcs_hit,gas_hit,s_gas,s_gas_lo,s_gas_hi,s_wcs_lo,s_wcs_hi,s_gas_hit,s_wcs_hit
+2026-11,2026-12-19 17:34,1,69.0700,64.2100,73.9000,1.5230,1.1190,1.8620,,,,,1.4710,0.9860,2.5110,65.1000,71.5400,,
