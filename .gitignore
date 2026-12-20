@@ -9,6 +9,9 @@ data/paper/.lock
 data/paper_dryrun/
 data/paper_replay/
 *.npz
+# frozen plans must be committed: the next night (on a fresh GitHub runner) settles them from these files
+!data/paper/plans/*.npz
+!data/paper/plans_superseded/*.npz
 site_v2/
 site_v3/
 data/markets/cache/

@@ -120,7 +120,7 @@
       { type, label: t("band"), data: lo, borderColor: "transparent", backgroundColor: "transparent", pointRadius: 0, order: 5, tension: 0.25 },
       { type, label: t("band"), data: hi, borderColor: "transparent", backgroundColor: col, fill: "-1", pointRadius: 0, order: 5, tension: 0.25 }] : []);
     charts.top = new Chart(cv, { type: "bar", data: { labels: H.map((_, h) => hh(h)), datasets: [{ label: t("fc"), data: H, borderRadius: 4, order: 1,
-      backgroundColor: H.map((_, h) => (inC(h) ? good : inP(h) ? bad : mid + "88")) }, ...bandDs(n.lo, n.hi, "rgba(245,181,40,.18)", "line")] },
+      backgroundColor: H.map((_, h) => (inC(h) ? good : inP(h) ? bad : mid)) }, ...bandDs(n.lo, n.hi, "rgba(245,181,40,.18)", "line")] },
       options: Object.assign(base(), { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (i) => "C$ " + fmt(i.raw, 1) + " /MWh" } } } }) });
     // advice
     const adv = el("div", "tm-adv");
