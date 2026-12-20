@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = build and test only; publish = everything except trading, plus a dry-run plan compared with the Mac's last frozen plan; live = the full nightly"
+        description: "check = build and test only; publish = everything except trading, plus a replay of the last frozen plan; live = the full nightly; alert-test = fail on purpose to test the issue/email alert"
         type: choice
-        options: [check, publish, live]
+        options: [check, publish, live, alert-test]
         default: check
   schedule:   # turned on 2026-12-20, after the Mac job (com.alberta-battery.paper-trade) was unloaded
     # A plan must be frozen by 00:45 Alberta (GRACE_MIN) and GitHub can start scheduled runs late,
@@ -57,6 +57,12 @@ jobs:
           pip install -r requirements.txt
           pip install playwright            # only for the screenshots of the built site (src/shot_site.py)
           python -m playwright install --with-deps chromium
+
+      - name: Alert test (fails on purpose)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'alert-test'
+        run: |
+          echo "alert test: this run fails on purpose to check that the nightly issue (and its email) works" > .nightly_problems
+          exit 1
 
       - name: Alberta time zone is UTC-6
         run: |
@@ -185,7 +191,7 @@ jobs:
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:site-shots
 
       - name: Open or update an issue when something went wrong (GitHub emails the repo owner)
-        if: failure() && (github.event_name == 'schedule' || inputs.mode == 'live')
+        if: failure() && (github.event_name == 'schedule' || inputs.mode == 'live' || inputs.mode == 'alert-test')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
