@@ -197,7 +197,7 @@ jobs:
         run: |
           RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           WHAT=$(cat .nightly_problems 2>/dev/null || echo "a step of the workflow failed before or outside src/nightly.sh")
-          BODY=$(printf 'Nightly run at %s (Alberta) had a problem:\n\n%s\n\nLog and screenshots: %s\n\nClose this issue once it is sorted out; the next problem opens a new one.' "$(date '+%F %H:%M')" "$WHAT" "$RUN")
+          BODY=$(printf '@${{ github.repository_owner }} nightly run at %s (Alberta) had a problem:\n\n%s\n\nLog and screenshots: %s\n\nClose this issue once it is sorted out; the next problem opens a new one.' "$(date '+%F %H:%M')" "$WHAT" "$RUN")
           N=$(gh issue list --state open --label nightly --json number --jq '.[0].number' 2>/dev/null)
           if [ -n "$N" ]; then
             gh issue comment "$N" --body "$BODY"
