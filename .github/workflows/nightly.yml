@@ -92,6 +92,7 @@ jobs:
       - name: Check (build and test, nothing published)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
         run: |
+          python src/oilgas/model.py      # oil & gas site.json from the repo's data (not committed here)
           python src/build_site.py --template src/site_template_v3.html --out .site_build
           python src/check_site.py .site_build
 
