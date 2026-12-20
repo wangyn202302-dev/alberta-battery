@@ -1,3 +1,6 @@
 run_ts,target,status,reason
 2026-12-18 14:32:12,2026-12-19,frozen,
 2026-12-18 14:32:36,2026-12-19,exists,
+2026-12-19 00:13:44,2026-12-19,frozen,
+2026-12-19 09:10:09,2026-12-20,refused,only 8 h of D-1 prices (last 2026-12-19 07:00:00)
+2026-12-20 00:51:42,2026-12-20,refused,run at 2026-12-20 00:51:42 is more than 45 min after the start of 2026-12-20
