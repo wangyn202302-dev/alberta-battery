@@ -88,8 +88,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/paper/cache
-          key: paper-cache-${{ github.run_id }}
-          restore-keys: paper-cache-
+          key: paper-cache-v2-${{ github.run_id }}
+          restore-keys: paper-cache-v2-
 
       - name: Check (build and test, nothing published)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
@@ -132,4 +132,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data/paper/cache
-          key: paper-cache-${{ github.run_id }}
+          key: paper-cache-v2-${{ github.run_id }}
