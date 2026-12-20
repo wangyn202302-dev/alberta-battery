@@ -336,7 +336,7 @@ META = {  # page -> (title, description) — written for search engines, in Engl
     "index": ("Chinook Forecast — Alberta power price forecast & grid battery study",
               "Tomorrow's hourly Alberta (AESO) pool price forecast, updated nightly, plus an interactive study of how much a grid battery can earn: LP, MPC, stochastic programming, weather."),
     "tomorrow": ("Alberta electricity price tomorrow — hourly AESO pool price forecast | Chinook Forecast",
-                 "Forecast of tomorrow's hourly Alberta pool price: cheapest and most expensive hours, chance of a price spike, and a public track record of forecast vs actual. Updated every night."),
+                 "Forecast of tomorrow's hourly Alberta pool price with an 80% range for every hour: cheapest and most expensive hours, chance of a price spike, and a public track record of forecast vs actual. Updated every night."),
     "story": ("How a grid battery makes money in Alberta — the daily LP, one day hour by hour, any day's data",
               "Buy low, sell high: a 10 MW / 20 MWh battery in Alberta's power market, explained with a linear program and a real day, plus every day since 2025: prices, forecasts and the battery's schedules."),
     "journey": ("Battery models and how they were tested — eight phases, what drives price spikes, a live forward test",

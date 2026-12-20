@@ -31,6 +31,9 @@
       teaser_today: "Today in Alberta", teaser_past: "Latest Alberta forecast",
       next_due: "This is today's forecast. Tomorrow's comes out tonight around 00:10 Mountain time.",
       alert_today: "today", alert_tom: "tomorrow",
+      band: "80% range", a_band: "Each hour has an 80% chance of landing in the shaded range. The widest is <b>{h}</b>: anywhere from about C${lo} to C${hi}/MWh.",
+      band_track: "The 80% range held the price in <b>{c}%</b> of hours over these {n} days, and <b>{b}%</b> of {k} days replayed since {s} (target 80%).",
+      day_in: "{k} of 24 hours inside the range",
     },
     zh: {
       kicker: "阿尔伯塔电力池价 · 预测", for: "预测日期", made: "冻结于", model: "最新一次模型结果（今晚的正式计划出来后会替换）",
@@ -57,6 +60,9 @@
       teaser_today: "今天的阿尔伯塔电价", teaser_past: "最近一次阿尔伯塔电价预测",
       next_due: "这是今天的预测。明天的预测今晚山地时间 00:10 左右出来。",
       alert_today: "今天", alert_tom: "明天",
+      band: "80% 区间", a_band: "每个小时的实际电价有 80% 的把握落在阴影里。最宽的是 <b>{h}</b>：每 MWh 大约 {lo} 到 {hi} 加元都有可能。",
+      band_track: "这 {n} 天里，80% 区间命中了 <b>{c}%</b> 的小时；{s} 以来回放 {k} 天，命中 <b>{b}%</b>（目标 80%）。",
+      day_in: "24 个小时里有 {k} 个落在区间内",
     },
   };
   const t = (k, v) => { let s = TX[lang][k]; if (v) Object.entries(v).forEach(([a, b]) => (s = s.split("{" + a + "}").join(b))); return s; };
@@ -110,13 +116,18 @@
     const cw = el("div", "tm-cv"); cw.style.height = "300px"; const cv = el("canvas"); cw.appendChild(cv); top.appendChild(cw);
     const inC = (h) => h >= n.cheap.start && h < n.cheap.start + n.cheap.len, inP = (h) => h >= n.peak.start && h < n.peak.start + n.peak.len;
     const good = css("--good", "#22a06b"), bad = css("--bad", "#e5484d"), mid = css("--text-2", "#8a94a6");
-    charts.top = new Chart(cv, { type: "bar", data: { labels: H.map((_, h) => hh(h)), datasets: [{ label: t("fc"), data: H, borderRadius: 4,
-      backgroundColor: H.map((_, h) => (inC(h) ? good : inP(h) ? bad : mid + "88")) }] },
+    const bandDs = (lo, hi, col, type) => (lo && hi ? [
+      { type, label: t("band"), data: lo, borderColor: "transparent", backgroundColor: "transparent", pointRadius: 0, order: 0, tension: 0.25 },
+      { type, label: t("band"), data: hi, borderColor: "transparent", backgroundColor: col, fill: "-1", pointRadius: 0, order: 0, tension: 0.25 }] : []);
+    charts.top = new Chart(cv, { type: "bar", data: { labels: H.map((_, h) => hh(h)), datasets: [{ label: t("fc"), data: H, borderRadius: 4, order: 1,
+      backgroundColor: H.map((_, h) => (inC(h) ? good : inP(h) ? bad : mid + "88")) }, ...bandDs(n.lo, n.hi, "rgba(245,181,40,.18)", "line")] },
       options: Object.assign(base(), { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (i) => "C$ " + fmt(i.raw, 1) + " /MWh" } } } }) });
     // advice
     const adv = el("div", "tm-adv");
     let a = `<h4>${t("advice_t")}</h4><ul><li>${t("a_cheap", { a: blk(n.cheap), v: fmt(n.cheap.mean) })}</li><li>${t("a_peak", { a: blk(n.peak), v: fmt(n.peak.mean) })}</li>`;
     if (n.p_spike != null) a += `<li>${t("a_spike", { p: pct(n.p_spike), s: t("s_" + sw[1]) })}</li>`;
+    if (n.lo && n.hi) { let wi = 0; H.forEach((_, h) => { if (n.hi[h] - n.lo[h] > n.hi[wi] - n.lo[wi]) wi = h; });
+      a += `<li>${t("a_band", { h: hh(wi), lo: fmt(n.lo[wi]), hi: fmt(n.hi[wi]) })}</li>`; }
     if (n.tmin != null) a += `<li>${t("a_wx", { tmin: fmt(n.tmin), tmax: fmt(n.tmax), w: fmt(100 * (n.wind || 0)) })}</li>`;
     adv.innerHTML = a + "</ul>"; top.appendChild(adv);
     root.appendChild(top);
@@ -132,7 +143,7 @@
           <div class="tm-tile good"><span>${t("st_naive")}</span><b>${better != null ? t("better", { x: better }) : "–"}</b><small>C$${fmt(S.naive_mae, 1)} → C$${fmt(S.mae, 1)}</small></div>
           <div class="tm-tile"><span>${t("st_cheap")}</span><b>${fmt(100 * S.cheap_overlap)}%</b><small>${t("of_hours", { k: D.block.cheap })}</small></div>
           <div class="tm-tile"><span>${t("st_peak")}</span><b>${fmt(100 * S.peak_hit)}%</b><small>${S.n} ${lang === "zh" ? "天" : "days"}</small></div>
-        </div>`;
+        </div>` + (S.band_cover != null && D.band ? `<p class="tm-sub">${t("band_track", { c: fmt(100 * S.band_cover), n: S.n, b: fmt(100 * D.band.cover, 1), k: D.band.n_days, s: D.band.since })}</p>` : "");
       const pk = el("div", "tm-pick"); pk.appendChild(el("span", null, t("pick")));
       if (sel >= tr.length) sel = 0;
       [...tr].reverse().forEach((d, i) => {
@@ -147,8 +158,9 @@
       charts.tr = new Chart(cv2, { type: "line", data: { labels: d.fc.map((_, h) => hh(h)), datasets: [
         { label: t("fc"), data: d.fc, borderColor: css("--accent", "#f5b528"), backgroundColor: css("--accent", "#f5b528"), borderWidth: 2.5, pointRadius: 0, tension: 0.25 },
         { label: t("act"), data: d.actual, borderColor: css("--text", "#ddd"), backgroundColor: css("--text", "#ddd"), borderWidth: 2, pointRadius: 2, borderDash: [5, 3], tension: 0.15 },
-      ] }, options: base() });
-      c.appendChild(el("p", "tm-foot", `${d.date} · MAE C$${fmt(d.mae, 1)} · ${d.src === "frozen" ? t("frozen") : t("back")}`));
+        ...bandDs(d.lo, d.hi, "rgba(245,181,40,.16)", "line"),
+      ] }, options: Object.assign(base(), { plugins: { legend: { labels: { color: css("--text-2", "#9aa4b2"), boxWidth: 12, filter: (it, cd) => it.datasetIndex !== 2 } }, tooltip: { mode: "index", intersect: false } } }) });
+      c.appendChild(el("p", "tm-foot", `${d.date} · MAE C$${fmt(d.mae, 1)}${d.inside != null ? " · " + t("day_in", { k: d.inside }) : ""} · ${d.src === "frozen" ? t("frozen") : t("back")}`));
       root.appendChild(c);
     }
 
@@ -164,11 +176,13 @@
       ["每小时电价的点预测", "两个模型取加权平均：一个只看历史电价和 AESO 公布的负荷/供应预测，一个再加上天气预报（温度、风速换算成风电出力）。", "\\hat p_h=(1-w)\\,\\hat p^{\\,\\text{base}}_h+w\\,\\hat p^{\\,\\text{weather}}_h,\\qquad w=0.5", "两个模型都是 LightGBM（梯度提升树），每个月用之前所有数据重新训练一次。"],
       ["尖峰概率", "逻辑回归：输入是天气和供需特征 x，输出“明天至少有一个小时电价很高”的概率。", "\\Pr(\\text{spike}\\mid x)=\\sigma(\\beta^{\\top}x)=\\frac{1}{1+e^{-\\beta^{\\top}x}}", "这个概率也决定电池明天用哪套策略：超过 0.2 就换成更激进的随机规划。"],
       ["最便宜的连续时段", "在 24 个小时里找连续 k 小时、平均预测价最低的一段：", "s^{*}=\\arg\\min_{s}\\ \\frac{1}{k}\\sum_{h=s}^{s+k-1}\\hat p_h,\\qquad k=" + D.block.cheap, "最贵时段同理，取 argmax，k = " + D.block.peak + "。"],
+      ["80% 区间怎么来的", "先算过去每天每小时的对数误差，再取它的 10% 和 90% 分位数，加回到明天的预测上。只用这一天之前 " + (D.band ? D.band.window : 180) + " 天的误差，同一小时和相邻两个小时放在一起算：", "e_{d,h}=\\ln(1+p_{d,h})-\\ln(1+\\hat p_{d,h}),\\qquad \\bigl[(1+\\hat p_h)\\,e^{\\hat q_{0.1}(h)}-1,\\ (1+\\hat p_h)\\,e^{\\hat q_{0.9}(h)}-1\\bigr]", "用对数是因为电价越高误差越大，区间往上长、往下短。打分用分位数损失（pinball loss），区间越窄越准分越低：<i>L</i><sub>τ</sub>(<i>y</i>, <i>q</i>) = max{τ(<i>y</i> − <i>q</i>), (τ − 1)(<i>y</i> − <i>q</i>)}。" + (D.band ? "回放 " + D.band.n_days + " 天：命中 " + fmt(100 * D.band.cover, 1) + "%，平均损失 " + fmt(D.band.pinball, 2) + "；不分小时的同宽度区间是 " + fmt(D.band.pinball_flat, 2) + "。" : "")],
       ["准不准怎么算", "平均绝对误差，以及拿“明天和今天一样”当对照：", "\\text{MAE}=\\frac{1}{24N}\\sum_{d=1}^{N}\\sum_{h=0}^{23}\\bigl|\\hat p_{d,h}-p_{d,h}\\bigr|,\\qquad \\text{naive: }\\hat p_{d,h}=p_{d-1,h}", "要是连这个笨办法都比不过，模型就没用。最近 " + S.n + " 天：模型 " + fmt(S.mae, 1) + "，笨办法 " + fmt(S.naive_mae, 1) + "。"],
     ] : [
       ["Point forecast of each hour", "A weighted blend of two models: one sees past prices and AESO's published load/supply forecasts, the other also sees the weather forecast (temperature, and wind speed turned into wind-farm output).", "\\hat p_h=(1-w)\\,\\hat p^{\\,\\text{base}}_h+w\\,\\hat p^{\\,\\text{weather}}_h,\\qquad w=0.5", "Both are LightGBM gradient-boosted trees, retrained every month on all earlier data."],
       ["Spike chance", "A logistic regression on weather and supply features x gives the probability that tomorrow has at least one very expensive hour:", "\\Pr(\\text{spike}\\mid x)=\\sigma(\\beta^{\\top}x)=\\frac{1}{1+e^{-\\beta^{\\top}x}}", "The same number picks tomorrow's battery strategy: above 0.2 it switches to the more aggressive stochastic plan."],
       ["The cheapest block", "Among all contiguous k-hour windows, take the one with the lowest mean forecast:", "s^{*}=\\arg\\min_{s}\\ \\frac{1}{k}\\sum_{h=s}^{s+k-1}\\hat p_h,\\qquad k=" + D.block.cheap, "The priciest block is the argmax with k = " + D.block.peak + "."],
+      ["Where the 80% range comes from", "Take each past day's log error for each hour, find its 10% and 90% quantiles, and add them back onto tomorrow's forecast. Only the " + (D.band ? D.band.window : 180) + " days before the day are used, and each hour is pooled with its two neighbours:", "e_{d,h}=\\ln(1+p_{d,h})-\\ln(1+\\hat p_{d,h}),\\qquad \\bigl[(1+\\hat p_h)\\,e^{\\hat q_{0.1}(h)}-1,\\ (1+\\hat p_h)\\,e^{\\hat q_{0.9}(h)}-1\\bigr]", "Logs because errors grow with the price, so the range is longer on the upside. It is scored with the quantile (pinball) loss, which rewards ranges that are both narrow and honest: <i>L</i><sub>τ</sub>(<i>y</i>, <i>q</i>) = max{τ(<i>y</i> − <i>q</i>), (τ − 1)(<i>y</i> − <i>q</i>)}." + (D.band ? " Replayed over " + D.band.n_days + " days: held " + fmt(100 * D.band.cover, 1) + "% of hours, mean loss " + fmt(D.band.pinball, 2) + " vs " + fmt(D.band.pinball_flat, 2) + " for one width for every hour." : "")],
       ["Scoring it", "Mean absolute error, against the naive guess “tomorrow looks like today”:", "\\text{MAE}=\\frac{1}{24N}\\sum_{d=1}^{N}\\sum_{h=0}^{23}\\bigl|\\hat p_{d,h}-p_{d,h}\\bigr|,\\qquad \\text{naive: }\\hat p_{d,h}=p_{d-1,h}", "If the model could not beat that, it would be useless. Last " + S.n + " days: model " + fmt(S.mae, 1) + ", naive " + fmt(S.naive_mae, 1) + "."],
     ];
     B.forEach(([h, p1, f, p2]) => { const s = el("div", "tm-step"); s.innerHTML = `<h4>${h}</h4><p>${p1}</p><div class="tm-eq">${tex(f)}</div><p>${p2}</p>`; m.appendChild(s); });

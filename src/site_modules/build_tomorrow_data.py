@@ -20,6 +20,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PRICE_FILE = os.path.join(ROOT, "data", "pool_price.csv")
 SITE = os.environ.get("SITE_URL", "https://chinookforecast.github.io/")
 CHEAP_H, PEAK_H, TRACK_DAYS = 4, 3, 14
+# 80% range: empirical 10%/90% quantiles of past log forecast errors, per hour (pooled with the
+# neighbouring hours), over the BAND_WIN days before the day in question. No look-ahead: the band
+# for day D uses only days < D, and the point forecast for D was itself made the night before.
+BAND_Q, BAND_WIN, BAND_MIN, PRICE_CAP = (0.1, 0.9), 180, 60, 999.99
 
 
 def best_block(x, k, cheapest=True):
@@ -35,6 +39,57 @@ def actual_days():
     g = p.groupby("d")["price"]
     full = g.count()
     return {d: g.get_group(d).to_numpy().round(2) for d in full[full == 24].index}
+
+
+def lerr(a, f):
+    return np.log1p(np.clip(a, 0, None)) - np.log1p(np.clip(f, 0, None))
+
+
+def band_from(f, E, pooled=False):
+    """lo, hi for forecast f (24,) from a matrix of past log errors E (days x 24)."""
+    lo, hi = np.empty(24), np.empty(24)
+    for h in range(24):
+        e = E.ravel() if pooled else E[:, max(0, h - 1):h + 2].ravel()
+        q1, q9 = np.quantile(e, BAND_Q)
+        base = np.log1p(max(float(f[h]), 0.0))
+        lo[h], hi[h] = np.expm1(base + q1), np.expm1(base + q9)
+    return np.clip(lo, 0, PRICE_CAP), np.clip(hi, 0, PRICE_CAP)
+
+
+def pinball(a, lo, hi):
+    """Mean pinball (quantile) loss of the 10% and 90% quantiles, C$/MWh."""
+    q1, q9 = BAND_Q
+    l1 = np.maximum(q1 * (a - lo), (q1 - 1) * (a - lo))
+    l9 = np.maximum(q9 * (a - hi), (q9 - 1) * (a - hi))
+    return float((l1 + l9).mean() / 2)
+
+
+def bands(fc, act, wcols):
+    """Band for every forecast day that has enough history; plus a back-test summary."""
+    days = [d for d in fc.index if d in act]
+    E = {d: lerr(act[d], fc.loc[d, wcols].astype(float).to_numpy()) for d in days}
+    out, bt = {}, dict(hit=0, n=0, width=0.0, pin=[], pin_flat=[], days=[])
+    for d in fc.index:
+        lo_d = (datetime.strptime(d, "%Y-%m-%d") - timedelta(days=BAND_WIN)).strftime("%Y-%m-%d")
+        past = [E[x] for x in days if lo_d <= x < d]
+        if len(past) < BAND_MIN:
+            continue
+        M = np.vstack(past)
+        f = fc.loc[d, wcols].astype(float).to_numpy()
+        lo, hi = band_from(f, M)
+        out[d] = (lo, hi)
+        if d in act:
+            a = act[d]
+            flo, fhi = band_from(f, M, pooled=True)
+            bt["hit"] += int(((a >= lo) & (a <= hi)).sum()); bt["n"] += 24
+            bt["width"] += float((hi - lo).sum())
+            bt["pin"].append(pinball(a, lo, hi)); bt["pin_flat"].append(pinball(a, flo, fhi)); bt["days"].append(d)
+    summary = None
+    if bt["n"]:
+        summary = dict(level=80, window=BAND_WIN, since=bt["days"][0], n_days=len(bt["days"]),
+                       cover=round(bt["hit"] / bt["n"], 3), width=round(bt["width"] / bt["n"], 1),
+                       pinball=round(float(np.mean(bt["pin"])), 2), pinball_flat=round(float(np.mean(bt["pin_flat"])), 2))
+    return out, summary
 
 
 def build(paper_dir):
@@ -58,6 +113,12 @@ def build(paper_dir):
         nxt = dict(date=d, source="model", run=None, hours=fc.loc[d, wcols].astype(float).round(2).tolist(),
                    p_spike=float(ph.loc[d, "p_weather"]) if d in ph.index else None, tmin=None, tmax=None, wind=None, wind_eve=None)
     h = np.array(nxt["hours"])
+    B, band_bt = bands(fc, act, wcols)
+    past = [d for d in fc.index if d in act and d < nxt["date"]][-BAND_WIN:]
+    if len(past) >= BAND_MIN:
+        M = np.vstack([lerr(act[d], fc.loc[d, wcols].astype(float).to_numpy()) for d in past])
+        lo, hi = band_from(h, M)
+        nxt.update(lo=lo.round(2).tolist(), hi=hi.round(2).tolist())
     c0, cm = best_block(h, CHEAP_H, True)
     p0, pm = best_block(h, PEAK_H, False)
     nxt.update(mean=round(float(h.mean()), 2), max=round(float(h.max()), 2), min=round(float(h.min()), 2),
@@ -65,7 +126,7 @@ def build(paper_dir):
 
     # ---- track record: forecast vs actual on the last TRACK_DAYS days that have both
     days = [d for d in fc.index if d in act and d < nxt["date"]][-TRACK_DAYS:]
-    track, errs, naive, chit, phit = [], [], [], [], []
+    track, errs, naive, chit, phit, bhit, bn = [], [], [], [], [], 0, 0
     for d in days:
         f, a = fc.loc[d, wcols].astype(float).to_numpy(), act[d]
         prev = (datetime.strptime(d, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -77,15 +138,22 @@ def build(paper_dir):
         ac0, _ = best_block(a, CHEAP_H, True)
         chit.append(len(set(range(fc0, fc0 + CHEAP_H)) & set(range(ac0, ac0 + CHEAP_H))) / CHEAP_H)
         phit.append(abs(int(np.argmax(f)) - int(np.argmax(a))) <= 1)
-        track.append(dict(date=d, src=str(fc.loc[d, "src"]), fc=f.round(2).tolist(), actual=a.tolist(), mae=round(mae, 2),
-                          p_spike=float(ph.loc[d, "p_weather"]) if d in ph.index else None))
+        rec = dict(date=d, src=str(fc.loc[d, "src"]), fc=f.round(2).tolist(), actual=a.tolist(), mae=round(mae, 2),
+                   p_spike=float(ph.loc[d, "p_weather"]) if d in ph.index else None)
+        if d in B:
+            lo, hi = B[d]
+            inside = int(((a >= lo) & (a <= hi)).sum())
+            bhit += inside; bn += 24
+            rec.update(lo=lo.round(2).tolist(), hi=hi.round(2).tolist(), inside=inside)
+        track.append(rec)
     stats = dict(n=len(days), mae=round(float(np.mean(errs)), 2) if errs else None,
                  naive_mae=round(float(np.mean(naive)), 2) if naive else None,
                  cheap_overlap=round(float(np.mean(chit)), 3) if chit else None,
                  peak_hit=round(float(np.mean(phit)), 3) if phit else None,
-                 n_frozen=sum(1 for t in track if t["src"] == "frozen"))
+                 n_frozen=sum(1 for t in track if t["src"] == "frozen"),
+                 band_cover=round(bhit / bn, 3) if bn else None)
     return dict(built=datetime.now().strftime("%Y-%m-%d %H:%M"), next=nxt, track=track, stats=stats,
-                block=dict(cheap=CHEAP_H, peak=PEAK_H))
+                block=dict(cheap=CHEAP_H, peak=PEAK_H), band=band_bt)
 
 
 def feed_xml(data, old_items=()):
@@ -196,3 +264,4 @@ if __name__ == "__main__":
     n = d["next"]
     print(n["date"], n["source"], "mean", n["mean"], "cheap", n["cheap"], "peak", n["peak"], "p", n["p_spike"])
     print("track", d["stats"])
+    print("band", d["band"], "next lo/hi", (n.get("lo") or [])[:3], (n.get("hi") or [])[:3])
