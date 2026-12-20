@@ -5,7 +5,7 @@
 # (docs/ here only holds redirects to the new address.)
 # launchd starts this through src/nightly_launch.py (macOS blocks launchd bash from ~/Documents).
 cd "$(dirname "$0")/.." || exit 1
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"   # caller's PATH first (Actions' Python)
 PY=${PY:-.venv/bin/python}                       # GitHub Actions sets PY=python
 PAGES_REPO_URL=${PAGES_REPO_URL:-https://github.com/chinookforecast/chinookforecast.github.io.git}   # Actions adds a token
 log() { echo "[nightly $(date '+%F %T')] $*"; }
