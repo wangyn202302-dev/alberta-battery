@@ -352,7 +352,59 @@ META = {  # page -> (title, description) — written for search engines, in Engl
     "oglab": ("Oil and gas math lab — EWMA volatility, mean reversion, square-root-of-time ranges | Chinook Forecast",
               "Three interactive experiments with real WTI and WCS data: how long volatility should remember, how a price discount reverts to its mean, and why ranges widen with the square root of time."),
 }
+META_ZH = {  # the same pages in Chinese (zh/*.html)
+    "index": ("Chinook Forecast：阿尔伯塔明日电价预测和电网电池研究",
+              "每天晚上更新的阿尔伯塔（AESO）明日逐小时电价预测，以及一项可交互的研究：一块电网电池能赚多少钱，用到线性规划、滚动优化、随机规划和天气预报。"),
+    "tomorrow": ("阿尔伯塔明天的电价：AESO 逐小时池价预测 | Chinook Forecast",
+                 "明天每个小时的阿尔伯塔电力池价预测和 80% 区间：最便宜和最贵的时段、出现尖峰的概率，以及公开的预测对照记录。每天晚上更新。"),
+    "story": ("电网电池在阿尔伯塔怎么赚钱：线性规划、逐小时的一天、任选一天的数据",
+              "低买高卖：一块 10 MW / 20 MWh 电池在阿尔伯塔电力市场里怎么运作，用线性规划和真实的一天讲清楚，还能查看 2025 年以来每一天的电价、预测和调度。"),
+    "journey": ("电池模型和检验：八个阶段、电价尖峰的成因、每日实盘测试",
+                "线性规划、滚动优化、预测、随机规划和天气各自离“完美预知”的上限有多近；什么能预测阿尔伯塔的电价尖峰；每晚冻结的实盘测试；不看未来和留出年。"),
+    "tools": ("阿尔伯塔电网电池工具：容量计算器、数学实验室、北美其他电网对比",
+              "拖动电池的功率和时长，看它在阿尔伯塔能赚多少；七个可交互的推导；同一块电池放到北美 11 个电力市场的对比。"),
+    "oil": ("阿尔伯塔原油价格：WTI 下一个交易日区间和 WCS 重油估算 | Chinook Forecast",
+            "WTI 原油每天的 80% 区间，提前冻结、事后打分；以及在省政府公布官方数据之前，对阿尔伯塔 WCS 重油价格的估算。"),
+    "gas": ("阿尔伯塔天然气价格：Henry Hub 下一个交易日区间和本省气价估算 | Chinook Forecast",
+            "Henry Hub 天然气每天的 80% 区间，提前冻结、事后打分；以及在官方月度数据公布之前，对阿尔伯塔本省气价的估算。"),
+    "record": ("油气预测实盘记录：冻结的区间、打分和逐年回测 | Chinook Forecast",
+               "每一个 WTI 和 Henry Hub 区间、每一个 WCS 和阿尔伯塔气价的月度估算，都在价格公布前冻结、事后打分，附逐年回测和方法说明。"),
+    "oglab": ("油气数学实验室：EWMA 波动率、均值回归、按 √h 变宽的区间 | Chinook Forecast",
+              "用真实的 WTI 和 WCS 数据做三个可交互实验：波动率该记多久、价差怎么回到长期水平、区间为什么按时间的平方根变宽。"),
+}
 SEC2PAGE = {sec: stem for stem, secs in PAGES for sec in secs}
+
+
+def i18n_table(html):
+    """{lang: {key: text}} from the template's `const T = {zh: {...}, en: {...}}`: plain double-quoted
+    strings only (template strings and ones with {placeholders} are left for the page's JS)."""
+    import re
+    i = html.index("const T = {")
+    blk = html[i:html.index("\n};", i)]
+    a, b = blk.index("\nzh: {"), blk.index("\nen: {")
+    pair = re.compile(r'(?<![\w$])([A-Za-z_]\w*)\s*:\s*"((?:[^"\\]|\\.)*)"')
+    out = {}
+    for lang, part in (("zh", blk[a:b]), ("en", blk[b:])):
+        d = {}
+        for m in pair.finditer(part):
+            try:
+                v = json.loads('"' + m.group(2) + '"')
+            except ValueError:
+                continue
+            if not re.search(r"\{\w+\}", v):
+                d[m.group(1)] = v
+        out[lang] = d
+    return out
+
+
+def prefill(h, table):
+    """Write each data-i18n element's text into the HTML (markup only, never inside scripts), so the
+    page reads in its own language before any script runs, for readers and for search engines."""
+    import re
+    start, end = h.index("<body"), h.index('<script src=', h.index("<main>"))
+    body = re.sub(r'(<(\w+)\b[^>]*\sdata-i18n="(\w+)"[^>]*>)(</\2>)',
+                  lambda m: m.group(1) + table.get(m.group(3), "") + m.group(4), h[start:end])
+    return h[:start] + body + h[end:]
 
 
 def _href(sec):
@@ -413,7 +465,11 @@ def make_pages(out, html):
         j = h.index(end, i) + len(end)
         return h[:i] + h[j:]
 
-    def page(stem, shown):
+    TX = i18n_table(html)
+    stems = ["index"] + order + list(REDIRECTS)
+    page_link = re.compile(r'(href=\\?"|href: "|ctaHref: ")((?:%s)\.html)' % "|".join(stems))
+
+    def page(stem, shown, lang="en"):
         # Each page carries only its own sections (not hidden copies of the whole site),
         # so search engines see distinct pages; the JS skips renderers whose section is absent.
         css = ""
@@ -438,38 +494,49 @@ def make_pages(out, html):
             h = h0.replace("<main>", crumb + "\n<main>", 1).replace("</main>", "</main>\n" + pn, 1)
         else:
             h = h0
-        url = SITE_URL + ("" if stem == "index" else f"{stem}.html")
-        ttl, desc = META.get(stem, META["index"])
+        rel = "" if stem == "index" else f"{stem}.html"
+        alt = (rel or "index.html") if lang == "zh" else "zh/" + (rel or "index.html")   # the other language
+        url_en, url_zh = SITE_URL + rel, SITE_URL + "zh/" + rel
+        url = url_zh if lang == "zh" else url_en
+        ttl, desc = (META_ZH if lang == "zh" else META).get(stem, META["index"])
         head = (f'<link rel="canonical" href="{url}"><meta property="og:url" content="{url}">'
+                f'<link rel="alternate" hreflang="en" href="{url_en}"><link rel="alternate" hreflang="zh-CN" href="{url_zh}">'
+                f'<link rel="alternate" hreflang="x-default" href="{url_en}">'
                 f'<meta property="og:image" content="{SITE_URL}tomorrow.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
                 f'<meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" title="Alberta power price — tomorrow" href="{SITE_URL}feed.xml">')
         h = re.sub(r"<title>.*?</title>", f"<title>{ttl}</title>", h, count=1)
         h = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{desc}">', h, count=1)
         h = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{ttl}">', h, count=1)
         h = re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{desc}">', h, count=1)
-        h = h.replace("<!--PAGESTYLE-->", head + (f"<style>{css}</style>" if css else "")).replace("<body>", f'<body data-page="{stem}">', 1)
+        h = h.replace("<!--PAGESTYLE-->", head + (f"<style>{css}</style>" if css else "")).replace("<body>", f'<body data-page="{stem}" data-lang="{lang}" data-alt="{alt}">', 1)
         for a, href in links:   # mark the current page in the drawer
             if href.split("#")[0] == f"{stem}.html":
                 h = h.replace(a, a.replace("<a ", '<a class="active" aria-current="page" ', 1), 1)
                 break
-        with open(os.path.join(out, f"{stem}.html"), "w", encoding="utf-8") as fh:
+        h = prefill(h, TX[lang])
+        if lang == "zh":   # zh/*.html: shared files resolve from the site root, page links stay in zh/
+            h = h.replace('<html lang="en">', '<html lang="zh-CN">', 1).replace("<head>", '<head>\n<base href="../">', 1)
+            h = page_link.sub(lambda m: m.group(1) + "zh/" + m.group(2), h)
+        with open(os.path.join(out, "zh" if lang == "zh" else "", f"{stem}.html"), "w", encoding="utf-8") as fh:
             fh.write(h)
 
-    page("index", [])
-    for stem, shown in PAGES:
-        page(stem, shown)
+    os.makedirs(os.path.join(out, "zh"), exist_ok=True)
+    for lang in ("en", "zh"):
+        page("index", [], lang)
+        for stem, shown in PAGES:
+            page(stem, shown, lang)
     for old, target in REDIRECTS.items():
         assert old not in dict(PAGES), old
         write_redirect(out, old, target)
     from datetime import datetime
     today = datetime.now().strftime("%Y-%m-%d")
-    urls = [SITE_URL] + [f"{SITE_URL}{p}.html" for p in order]
+    urls = [SITE_URL] + [f"{SITE_URL}{p}.html" for p in order] + [f"{SITE_URL}zh/"] + [f"{SITE_URL}zh/{p}.html" for p in order]
     with open(os.path.join(out, "sitemap.xml"), "w") as fh:
         fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                  + "".join(f"<url><loc>{u}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq></url>\n" for u in urls) + "</urlset>\n")
     with open(os.path.join(out, "robots.txt"), "w") as fh:
         fh.write(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n")
-    print(f"pages: index + {', '.join(order)}; redirects: {', '.join(f'{o}->{t}' for o, t in REDIRECTS.items())}")
+    print(f"pages (en + zh/): index + {', '.join(order)}; redirects: {', '.join(f'{o}->{t}' for o, t in REDIRECTS.items())}")
 
 
 def main():

@@ -167,7 +167,7 @@
     // ---- who / rss / math
     const g = el("div", "tm-grid"); root.appendChild(g);
     const who = el("div", "tm-card"); who.innerHTML = `<h3 class="tm-h">${t("who_t")}</h3><p class="tm-p">${t("who")}</p>`; g.appendChild(who);
-    const rs = el("div", "tm-card"); const url = new URL("feed.xml", location.href).href;
+    const rs = el("div", "tm-card"); const url = new URL("feed.xml", document.baseURI).href;
     rs.innerHTML = `<h3 class="tm-h">${t("rss")}</h3><p class="tm-p">${t("rss_s")}</p><div class="tm-url"><code>${url}</code><button type="button">${lang === "zh" ? "复制" : "Copy"}</button></div>`;
     rs.querySelector("button").addEventListener("click", (e) => { navigator.clipboard && navigator.clipboard.writeText(url); e.target.textContent = "✓"; });
     g.appendChild(rs);

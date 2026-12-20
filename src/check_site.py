@@ -4,8 +4,8 @@
 
 Reads PAGES and REDIRECTS from build_site.py (without importing it) and checks that every page
 exists and carries exactly its own sections, the oil & gas pages ask OilGas for the right view,
-every drawer link and #anchor points at something real, the redirect pages are in place, and the
-data files parse. Prints one line per problem.
+every drawer link and #anchor points at something real, the redirect pages are in place, the
+Chinese copies under zh/ stay in zh/, and the data files parse. Prints one line per problem.
 """
 import ast
 import json
@@ -62,9 +62,17 @@ def check(out, prefix=""):
         for pg, anc in set(re.findall(r'href="(?:zh/)?([a-z]+)\.html#(\w+)"', h)):
             if anc not in sections.get(pg, []):
                 probs.append(f"{prefix}{stem}.html: anchor {pg}.html#{anc} does not exist")
+        if 'hreflang="zh-CN"' not in h or 'hreflang="en"' not in h:
+            probs.append(f"{prefix}{stem}.html: missing hreflang links")
+        if prefix == "zh/":
+            if '<html lang="zh-CN">' not in h or '<base href="../">' not in h:
+                probs.append(f"{prefix}{stem}.html: not set up as a Chinese page (lang / base)")
+            stray = set(re.findall(r'href=\\?"([a-z]+\.html)', h))
+            if stray:
+                probs.append(f"{prefix}{stem}.html: links that leave the Chinese pages: {sorted(stray)}")
         if "const T = {" not in h or "</html>" not in h:
             probs.append(f"{prefix}{stem}.html: looks truncated")
-    for old, target in redirects.items():
+    for old, target in (redirects.items() if not prefix else ()):   # old URLs only ever existed in English
         h = read(f"{old}.html")
         if h is not None and f"url={target}" not in h:
             probs.append(f"{prefix}{old}.html does not redirect to {target}")

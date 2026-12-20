@@ -1159,7 +1159,8 @@ const ICONS = {
 };
 
 // ------------------------------------------------------------------ state
-let lang = localStorage.getItem("ab_lang") || "en";
+// Built pages carry their language (data-lang; Chinese pages live under zh/); otherwise the saved choice.
+let lang = document.body.dataset.lang || (() => { try { return localStorage.getItem("ab_lang"); } catch (e) { return null; } })() || "en";
 let S = null, D = null, dayKeys = [], curDay = null;
 const charts = {};
 // ?static renders every animation in its final state (used for screenshots)
@@ -1843,7 +1844,11 @@ function renderAll() {
 }
 function setLang(l) {
   if (l === lang) return;
-  lang = l; localStorage.setItem("ab_lang", lang);
+  try { localStorage.setItem("ab_lang", l); } catch (e) { /* storage may be blocked */ }
+  // each language has its own URL: go to this page's counterpart, keeping the section anchor
+  const alt = document.body.dataset.alt;
+  if (alt) { location.href = new URL(alt, document.baseURI).href + location.hash; return; }
+  lang = l;
   if (S) renderAll(); else applyText();
   modulesLang();
   if (window.MathNotes) MathNotes.setLang(lang);
