@@ -1,0 +1,5 @@
+strategy,n_oos_days,total_profit,capture,minus_D_capture,first_oos_day
+D_weather,0,0.0,,,2026-12-21
+calm_h4,0,0.0,,,2026-12-21
+calm_h10,0,0.0,,,2026-12-21
+intraday_ew,0,0.0,,,2026-12-21

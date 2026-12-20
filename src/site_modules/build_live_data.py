@@ -179,8 +179,19 @@ def build(pdir):
 
     last_settled_iso = max((d["settled_iso"] for d in days if d["status"] == "settled" and d["settled_iso"]), default=None)
     first_settle_night = (datetime.fromisoformat(first_day) + timedelta(days=1)).strftime("%Y-%m-%d") if first_day else None
+    # experimental shadow strategies (src/shadow.py): never part of the live record above
+    shadow = None
+    sp = os.path.join(pdir, "shadow_summary.csv")
+    if os.path.exists(sp):
+        ss = pd.read_csv(sp)
+        shadow = dict(first_oos=str(ss.first_oos_day.iloc[0]), n=int(ss.n_oos_days.iloc[0]),
+                      rows=[dict(name=r.strategy, profit=None if pd.isna(r.total_profit) else round(float(r.total_profit), 0),
+                                 capture=None if pd.isna(r.capture) else round(float(r.capture), 4),
+                                 diff=None if pd.isna(r.minus_D_capture) else round(float(r.minus_D_capture), 4))
+                            for r in ss.itertuples()])
     return dict(
         schema=1,
+        shadow=shadow,
         generated_iso=now.isoformat(timespec="seconds"),
         source=os.path.relpath(os.path.abspath(pdir), ROOT),
         simulated=bool(latest and latest.get("mode") == "dryrun") or "simulated" in str(start.get("created", "")),

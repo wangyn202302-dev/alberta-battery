@@ -69,6 +69,7 @@ import run_v5 as r5                                   # noqa: E402
 import scenarios_v2 as v2                             # noqa: E402
 import scenarios_v3 as s3                             # noqa: E402
 import stoch_v7 as s7                                 # noqa: E402
+import shadow                                         # noqa: E402
 import baselines as bl                                # noqa: E402
 from battery_lp import solve_day                      # noqa: E402
 
@@ -738,6 +739,10 @@ def settle(pdir: str, upto: pd.Timestamp | None = None, live: bool = True):
         atomic_write_csv(led, lpath)
     else:
         log("settle: nothing new")
+    try:
+        settle_shadow(pdir, led)
+    except Exception as e:                           # noqa: BLE001  (never let the experiment break the record)
+        log(f"SHADOW SETTLE FAILED: {e}\n{traceback.format_exc()}")
     if len(led):
         sm = running_summary(pdir, led)
         if (led.status == "settled").any():
@@ -745,6 +750,52 @@ def settle(pdir: str, upto: pd.Timestamp | None = None, live: bool = True):
                 + f"\n  switch - D = {sm.switch_minus_D_capture.iloc[0]}"
                   f" [90% CI {sm.boot90_lo.iloc[0]}, {sm.boot90_hi.iloc[0]}]")
     return led
+
+
+def settle_shadow(pdir, led):
+    """Experimental strategies (src/shadow.py), settled from the same frozen plan files as the live
+    ledger but written to their own files; they never touch ledger.csv or running_summary.csv."""
+    spath = os.path.join(pdir, "shadow_ledger.csv")
+    sl = pd.read_csv(spath, dtype={"date": str}) if os.path.exists(spath) else pd.DataFrame(columns=["date"])
+    done = set(sl.date)
+    rows = []
+    for _, r in led[led.status == "settled"].iterrows():
+        d = ts(r["date"])
+        if r["date"] in done or not os.path.exists(plan_path(pdir, d, "npz")):
+            continue
+        a, y23 = actual_day(d)
+        if a is None:
+            continue
+        z = load_plan(pdir, d)
+        f = z["forecast_w"].astype(float)
+        e_prev = float(np.log1p(max(y23, 0)) - np.log1p(max(float(z["f_prev23"]), 0)))
+        E = rm.log_err(a[None, :], f[None, :])[0]
+        out = shadow.run_all(a, f, E, z["beta"].astype(float), e_prev, float(z["p_weather"]))
+        row = dict(date=r["date"], oos=r["date"] >= shadow.FIRST_OOS, p_weather=r["p_weather"],
+                   profit_D_weather=r["profit_D_weather"], profit_perfect=r["profit_perfect"])
+        for k, (pr, mwh) in out.items():
+            row[f"profit_{k}"] = round(pr, 4)
+            row[f"mwh_{k}"] = round(mwh, 3)
+        rows.append(row)
+        log(f"shadow {r['date']}: " + ", ".join(f"{k} {v[0]:,.0f}" for k, v in out.items())
+            + f"  (D_weather {r['profit_D_weather']:,.0f})")
+    if rows:
+        sl = pd.concat([sl, pd.DataFrame(rows)], ignore_index=True) if len(sl) else pd.DataFrame(rows)
+        sl = sl.sort_values("date").reset_index(drop=True)
+        atomic_write_csv(sl, spath)
+    if not len(sl):
+        return
+    o = sl[sl.oos.astype(str) == "True"]
+    perf = o.profit_perfect.astype(float).sum() if len(o) else 0.0
+    summ = []
+    for k in ["D_weather"] + shadow.NAMES:
+        x = o[f"profit_{k}"].astype(float) if len(o) else pd.Series(dtype=float)
+        summ.append(dict(strategy=k, n_oos_days=len(o), total_profit=round(x.sum(), 2),
+                         capture=round(x.sum() / perf, 4) if perf > 0 else np.nan,
+                         minus_D_capture=round((x.sum() - o.profit_D_weather.astype(float).sum()) / perf, 4)
+                         if perf > 0 else np.nan,
+                         first_oos_day=shadow.FIRST_OOS))
+    atomic_write_csv(pd.DataFrame(summ), os.path.join(pdir, "shadow_summary.csv"))
 
 
 def cmd_settle(args):

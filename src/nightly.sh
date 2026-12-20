@@ -69,7 +69,7 @@ fi
 
 # 4. Inputs and records back to this repo (small CSV/JSON files, a few MB in all)
 git add -u data
-for f in data/paper/ledger.csv data/paper/running_summary.csv data/paper/plans data/paper/plans_superseded \
+for f in data/paper/ledger.csv data/paper/running_summary.csv data/paper/shadow_ledger.csv data/paper/shadow_summary.csv data/paper/plans data/paper/plans_superseded \
          data/oilgas/frozen_daily.csv data/oilgas/frozen_monthly.csv data/oilgas/site.json; do
   [ -e "$f" ] && git add "$f"
 done

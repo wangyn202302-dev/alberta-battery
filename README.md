@@ -55,7 +55,13 @@ With parameters chosen on 2025 only and frozen, no combination beats determinist
 
 ### Nightly on GitHub (in use since 2026-12-20; the Mac job is unloaded)
 
-`.github/workflows/nightly.yml` runs the same script on GitHub Actions, at 23:40 Alberta time with a backup run at 00:15. To switch over:
+`.github/workflows/nightly.yml` runs the same script on GitHub Actions at 23:25, 23:55 and 00:20 Alberta time (a plan must be frozen by 00:45; later runs only settle and refresh if an earlier one froze it).
+
+- **Problems:** `nightly.sh` lists problems (failed pull, trading, oil & gas, build or check, push, and on the last try a day with no frozen plan) and exits 1; the workflow then opens or comments on an issue labelled `nightly`, which GitHub emails to the repository owner.
+- **Real-browser check:** `src/shot_site.py` opens every page (English and Chinese, desktop and phone) in Chromium before publishing; a JavaScript error or a page that fails to load stops the publish. Screenshots are kept as the run's `site-shots` artifact, and manual check/publish runs also put them on the `site-shots` branch.
+- Frozen plan `.npz` files are committed, because the next night's runner settles from them.
+
+To switch over (done 2026-12-20):
 1. Settings > Secrets and variables > Actions: add `EIA_API_KEY` (from `secrets/eia_api_key.txt`) and `PAGES_TOKEN` (fine-grained personal access token, repository chinookforecast/chinookforecast.github.io, Contents: read and write).
 2. Actions > Nightly update > Run workflow, mode `check` (build and test only), then mode `live`.
 3. After a good live run: `launchctl unload` the Mac job, then uncomment the `schedule` in the workflow. Never run both, or two machines try to freeze the same day.
@@ -74,4 +80,8 @@ Cause is scenario spread (spike fat tail + calm noise), not intraday conditionin
 
 ## Phase 8: daily paper trading (live forward test)
 
-`src/paper_trade.py daily` runs every night at 00:10 Alberta time: appends new prices, settles yesterday's frozen plans on actual prices, and freezes today's plan (zero look-ahead by construction). Historical replay reproduces results/v7 daily profits exactly. Ledger in `data/paper/ledger.csv`; see `data/paper/README.txt`.
+`src/paper_trade.py daily` runs every night (on GitHub from 23:25 Alberta time; on the Mac it was 00:10): appends new prices, settles yesterday's frozen plans on actual prices, and freezes today's plan (zero look-ahead by construction). Historical replay reproduces results/v7 daily profits exactly. Ledger in `data/paper/ledger.csv`; see `data/paper/README.txt`.
+
+## Phase 9: shadow strategies (experiment, from 2026-12-21)
+
+Two ideas run next to the live paper trades without changing them (`src/shadow.py`): a calm-day hurdle (on low-spike-chance days the plan treats each discharged MWh as 4 or 10 C$ more costly, so it only cycles on wider spreads) and an intraday re-forecast that corrects the rest of the day with a weighted mean of all of today's errors instead of only the last one. They are settled from the same frozen plans into `data/paper/shadow_ledger.csv` and `shadow_summary.csv`, and the site shows them as an experiment. `src/run_v8.py` chose the parameters on 2025 (`results/v8/summary.md`); 2026 had already been used for earlier choices and disagrees with the 2025 pick for the hurdle, so the only clean test is the live days from 2026-12-21 on.

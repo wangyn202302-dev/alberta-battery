@@ -11,6 +11,9 @@
 
   var T = {
     en: {
+      shT: 'Experiment: shadow strategies (not part of the record above)', shSub: 'Computed every night from the same frozen plans, written to their own file (shadow_ledger.csv), never used for the trades above. Only days from {d} count: the rules were fixed before those plans were frozen.',
+      shWait: 'No clean days yet: the first one is {d}. Earlier backtests (results/v8) are in-sample, so no conclusion yet.', shDays: 'clean days', shGap: 'vs champion',
+      sh_D_weather: 'Champion D_weather (live)', sh_calm_h4: 'Calm-day hurdle, 4 C$/MWh', sh_calm_h10: 'Calm-day hurdle, 10 C$/MWh', sh_intraday_ew: 'Intraday re-forecast (weighted errors)',
       title: 'Live forward test', running: 'Running since', starts: 'Starts', settled: 'days settled', missing: 'missing',
       updated: 'last updated', ab: 'Alberta time', ago: 'ago', justNow: 'just now', h: 'h', m: 'min', d: 'd',
       st_green: 'Live', st_amber: 'Degraded', st_red: 'Stale', st_idle: 'Warming up', st_sim: 'Replay', st_wait: 'Awaiting first settlement',
@@ -43,6 +46,9 @@
       hr: 'Hour', mw: 'MW', price: '$/MWh'
     },
     zh: {
+      shT: '实验：影子策略（不计入上面的实盘记录）', shSub: '每晚用同一份冻结计划一起算，单独记在 shadow_ledger.csv，从不用于上面的交易。只算 {d} 起的日子：规则在这些计划冻结之前就定好了。',
+      shWait: '还没有干净的数据，第一天是 {d}。之前的回测（results/v8）都是样本内，现在还不能下结论。', shDays: '干净天数', shGap: '比冠军',
+      sh_D_weather: '冠军 D_weather（实盘）', sh_calm_h4: '平静日门槛 4 加元/MWh', sh_calm_h10: '平静日门槛 10 加元/MWh', sh_intraday_ew: '日内重新预测（加权误差）',
       title: '实盘前向测试', running: '开始于', starts: '将于', settled: '天已结算', missing: '天缺失',
       updated: '最后更新', ab: '阿尔伯塔时间', ago: '前', justNow: '刚刚', h: '小时', m: '分钟', d: '天',
       st_green: '运行中', st_amber: '部分异常', st_red: '已停更', st_idle: '准备中', st_sim: '回放', st_wait: '等待首次结算',
@@ -527,6 +533,22 @@
     return card;
   }
 
+  function renderShadow(D) {
+    var S = D.shadow; if (!S) return null;
+    var card = h('div', { class: 'lv-card' });
+    card.innerHTML = '<h3 class="lv-h">' + t('shT') + '</h3><p class="lv-sub">' + t('shSub').replace('{d}', esc(S.first_oos)) + '</p>';
+    if (!S.n) { card.appendChild(h('div', { class: 'lv-empty' }, '<p>' + t('shWait').replace('{d}', esc(S.first_oos)) + '</p>')); return card; }
+    var rows = S.rows.map(function (r) {
+      var cap = r.capture == null ? '–' : (100 * r.capture).toFixed(1) + '%';
+      var gap = r.name === 'D_weather' || r.diff == null ? '' : (r.diff >= 0 ? '+' : '') + (100 * r.diff).toFixed(1) + ' pp';
+      return '<tr><td>' + esc(t('sh_' + r.name)) + '</td><td>' + cap + '</td><td>' + gap + '</td></tr>';
+    }).join('');
+    var tw = h('div', { class: 'lv-table-wrap' });
+    tw.innerHTML = '<table class="lv-table"><thead><tr><th>' + esc(S.n + ' ' + t('shDays')) + '</th><th>' + t('c_cap') + '</th><th>' + t('shGap') + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    card.appendChild(tw);
+    return card;
+  }
+
   // ------------------------------------------------------------------ render / API
   function render(inst) {
     inst.charts.forEach(function (c) { c.destroy(); }); inst.charts = []; inst.after = [];
@@ -538,6 +560,7 @@
     var top = h('div', { class: 'lv-top' }); top.appendChild(renderPlan(D, inst, P)); top.appendChild(renderKpis(D, P)); el.appendChild(top);
     var mid = h('div', { class: 'lv-mid' }); mid.appendChild(renderCum(D, inst, P)); mid.appendChild(renderCal(D)); el.appendChild(mid);
     el.appendChild(renderTable(D, inst, P));
+    var sh = renderShadow(D); if (sh) el.appendChild(sh);
     if (inst.after.length) loadChart().then(function (Chart) {
       Chart.defaults.font.family = getComputedStyle(el).fontFamily;
       inst.after.forEach(function (f) { try { f(Chart); } catch (e) { console.error('[Live]', e); } });
