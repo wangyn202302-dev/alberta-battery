@@ -17,5 +17,6 @@ data/markets/*.csv
 !data/markets/correlations.csv
 data/social/
 .site/
+.site_build/
 
 secrets/
