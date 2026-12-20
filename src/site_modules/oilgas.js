@@ -26,8 +26,8 @@
       gas_m_sub: "Alberta produces far more gas than it can ship out, so local gas usually sells well below the U.S. Henry Hub price. The province publishes its price monthly, about two months late. We fill the gap with this month's Henry Hub (in C$/GJ) times a forecast of Alberta's ratio to it.",
       pub: "Latest official month: {m}", est: "Estimate for {m}", est_s: "80% range {a} – {b}", partial: "month to date ({n} trading days)",
       disc: "Forecast discount (WTI − WCS)", ratio: "Forecast ratio (Alberta ÷ Henry Hub)",
-      bt_oil: "Back-test since 2012, two months ahead: our estimate misses by <b>US${a}</b>/bbl on average; copying the last official number misses by <b>US${b}</b>.",
-      bt_gas: "Back-test since 2012, two months ahead: our estimate misses by <b>{a}%</b> on average; copying the last official number misses by <b>{b}%</b>.",
+      bt_oil: "Back-test since 2012, two months ahead: our estimate misses by <b>US${a}</b>/bbl on average; copying the last official number misses by <b>US${b}</b>. Replayed the same way, the 80% range caught the official price {c}% of the time (it is wider than it needs to be).",
+      bt_gas: "Back-test since 2012, two months ahead: our estimate misses by <b>{a}%</b> on average; copying the last official number misses by <b>{b}%</b>. One month ahead, copying is better ({d}% vs our {e}%), and replayed the same way the 80% range caught the official price only {c}% of the time, so read it as a rough guide. A fix is being tested.",
       ch_oil_lvl: "WTI and WCS, monthly average (US$/bbl)", ch_oil_diff: "The discount WTI − WCS (US$/bbl) and its long-run level μ",
       ch_gas_lvl: "Alberta gas vs Henry Hub, both in C$/GJ", ch_gas_ratio: "Alberta's price as a share of Henry Hub",
       ch_seas: "Average change from the previous month, by calendar month (Alberta gas, 2005 →)",
@@ -59,8 +59,8 @@
       gas_m_sub: "阿尔伯塔产的天然气远多于能运出去的量，所以本地气价通常远低于美国 Henry Hub。省政府按月公布本地气价，大约晚两个月。我们用当月 Henry Hub（换算成加元/GJ）乘以预测的比例来补上。",
       pub: "最新官方数据：{m}", est: "{m} 估算", est_s: "80% 区间 {a} – {b}", partial: "本月至今（{n} 个交易日）",
       disc: "预测价差（WTI − WCS）", ratio: "预测比例（阿尔伯塔 ÷ Henry Hub）",
-      bt_oil: "2012 年以来回测，提前两个月：我们的估算平均偏差 <b>{a} 美元</b>/桶；照抄最新官方数字平均偏差 <b>{b} 美元</b>。",
-      bt_gas: "2012 年以来回测，提前两个月：我们的估算平均偏差 <b>{a}%</b>；照抄最新官方数字平均偏差 <b>{b}%</b>。",
+      bt_oil: "2012 年以来回测，提前两个月：我们的估算平均偏差 <b>{a} 美元</b>/桶；照抄最新官方数字平均偏差 <b>{b} 美元</b>。用同样的方法回放，80% 区间实际罩住官方价格 {c}% 的时候（比需要的宽）。",
+      bt_gas: "2012 年以来回测，提前两个月：我们的估算平均偏差 <b>{a}%</b>；照抄最新官方数字平均偏差 <b>{b}%</b>。提前一个月时，照抄反而更准（{d}% 对我们的 {e}%）；用同样的方法回放，80% 区间实际只罩住官方价格 {c}% 的时候，只能当粗略参考。改进版正在测试。",
       ch_oil_lvl: "WTI 和 WCS 月均价（美元/桶）", ch_oil_diff: "价差 WTI − WCS（美元/桶）和它的长期水平 μ",
       ch_gas_lvl: "阿尔伯塔气价与 Henry Hub，都换算成加元/GJ", ch_gas_ratio: "阿尔伯塔气价占 Henry Hub 的比例",
       ch_seas: "各月相对上个月的平均变化（阿尔伯塔气价，2005 年起）",
@@ -236,7 +236,7 @@ $$\widehat{\text{AB}}_t=\text{HH}_t\cdot\exp\!\big(\mu_b+\varphi_b^{L}(b_{t-L}-\
         <div class="og-tile"><span>${t("pub", { m: mlabel(M.last_published) })}</span><b>${fmt(lastV, dp)}</b><small>${unit}</small></div>
         ${tiles}${model}
       </div>
-      <p class="og-bt">${oil ? t("bt_oil", { a: fmt(BT.wcs_mae, 2), b: fmt(BT.wcs_naive_mae, 2) }) : t("bt_gas", { a: fmt(BT.gas_mae_pct, 0), b: fmt(BT.gas_naive_mae_pct, 0) })}</p>`;
+      <p class="og-bt">${oil ? t("bt_oil", { a: fmt(BT.wcs_mae, 2), b: fmt(BT.wcs_naive_mae, 2), c: fmt(BT.wcs_cover, 0) }) : t("bt_gas", { a: fmt(BT.gas_mae_pct, 0), b: fmt(BT.gas_naive_mae_pct, 0), c: fmt(BT.gas_cover, 0), d: fmt(BT.gas_naive_mae1_pct, 1), e: fmt(BT.gas_mae1_pct, 1) })}</p>`;
     // level chart, from 2015
     const from = H.months.findIndex((m) => m >= "2015-01"), months = H.months.slice(from);
     const sl = (a) => a.slice(from);

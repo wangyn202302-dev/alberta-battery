@@ -181,6 +181,31 @@ def nowcast_errors(m, col_y, L):
     return np.array(errs)
 
 
+def avg_gas_errors(m, L, start="2008-06"):
+    """Shadow gas nowcast (experiment from 2026-12): the average, in logs, of the HH-based nowcast
+    and the last official number. Errors (log) by month, each made with data up to month - L."""
+    idx, lg, lh = list(m.index), np.log(m.ab_gas), np.log(m.hh_cadgj)
+    out = {}
+    for i in range(len(idx)):
+        t, k = idx[i], i - L
+        if t < start or k < 0 or pd.isna(lg.iloc[i]) or pd.isna(lh.iloc[i]):
+            continue
+        mu, phi, last = ar1(m.iloc[:k + 1]["basis"])
+        out[t] = lg.iloc[i] - (lh.iloc[i] + mu + phi ** L * (last - mu) + lg.iloc[k]) / 2
+    return pd.Series(out)
+
+
+def past_cover(e, L, start=36):
+    """How often the 80% band (10-90% quantiles of the errors known at the time) caught the
+    outcome, replayed the way the live band is made: month j uses errors of months <= j - L."""
+    hits = [np.quantile(e[:j - L + 1], .1) <= e[j] <= np.quantile(e[:j - L + 1], .9) for j in range(start, len(e))]
+    return float(np.mean(hits)) if hits else None
+
+
+SHADOW_GAS_WIN, SHADOW_GAS_Q = 36, 0.05     # shadow gas band: 5-95% of the last 36 months' errors
+SHADOW_WCS_WIN = 60                         # shadow WCS band: 10-90% of the last 60 months' errors
+
+
 def naive_errors(m, col_y, L):
     idx = list(m.index)
     e = []
@@ -192,7 +217,10 @@ def naive_errors(m, col_y, L):
     return np.array(e)
 
 
-def monthly_layer(m, today):
+SHADOW_COLS = ["s_gas", "s_gas_lo", "s_gas_hi", "s_wcs_lo", "s_wcs_hi", "s_gas_hit", "s_wcs_hit"]
+
+
+def monthly_layer(m, today, d=None):
     pub = m.dropna(subset=["wcs", "ab_gas"])
     last_pub = pub.index[-1]
     cur = today.strftime("%Y-%m")
@@ -210,21 +238,42 @@ def monthly_layer(m, today):
         ew, eg = E[L]["wcs"], E[L]["gas"]
         wcs = wti - dh
         gas = hh * np.exp(bh)
+        # ---- shadow (experiment, frozen alongside, not shown as the estimate): see avg_gas_errors
+        ea = avg_gas_errors(m, L).values
+        gas_s = float(np.exp((np.log(gas) + np.log(pub.ab_gas.iloc[-1])) / 2)) if gas and gas > 0 else np.nan
+        qa = np.quantile(ea[-SHADOW_GAS_WIN:], [SHADOW_GAS_Q, 1 - SHADOW_GAS_Q])
+        qw = np.quantile(ew[-SHADOW_WCS_WIN:], [0.1, 0.9])
         rows.append(dict(month=mo, lag=L, partial=bool(mo == cur), n_days=int(m.n_days.get(mo, 0) or 0),
                          wti=r2(wti), diff_hat=r2(dh), wcs=r2(wcs),
                          wcs_lo=r2(wcs + np.quantile(ew, .1)), wcs_hi=r2(wcs + np.quantile(ew, .9)),
                          hh_cadgj=r2(hh, 3), basis_hat=r2(np.exp(bh), 3), gas=r2(gas, 3),
-                         gas_lo=r2(gas * np.exp(np.quantile(eg, .1)), 3), gas_hi=r2(gas * np.exp(np.quantile(eg, .9)), 3)))
+                         gas_lo=r2(gas * np.exp(np.quantile(eg, .1)), 3), gas_hi=r2(gas * np.exp(np.quantile(eg, .9)), 3),
+                         shadow=dict(gas=r2(gas_s, 3), gas_lo=r2(gas_s * np.exp(qa[0]), 3), gas_hi=r2(gas_s * np.exp(qa[1]), 3),
+                                     wcs_lo=r2(wcs + qw[0]), wcs_hi=r2(wcs + qw[1]))))
     # ---- frozen monthly record: once a month is over (all its trading days known) and still
     # unpublished, its nowcast is frozen; it is scored when the province publishes the month.
     fpath = os.path.join(DIR, "frozen_monthly.csv")
     fm = pd.read_csv(fpath, dtype={"month": str}) if os.path.exists(fpath) else pd.DataFrame(
         columns=["month", "frozen_at", "lag", "wcs", "wcs_lo", "wcs_hi", "gas", "gas_lo", "gas_hi", "wcs_actual", "gas_actual", "wcs_hit", "gas_hit"])
+    for c in SHADOW_COLS:
+        if c not in fm.columns:
+            fm[c] = np.nan
+    # a month is frozen only once EIA has published a day after it (all its trading days are in)
+    last_daily = d.index[d.wti.notna() & d.hh.notna()].max().strftime("%Y-%m") if d is not None else cur
     for r in rows:
-        if r["month"] < cur and not (fm.month == r["month"]).any():
+        if r["month"] < cur and r["month"] < last_daily and not (fm.month == r["month"]).any():
+            sh = r["shadow"]
             fm.loc[len(fm)] = dict(month=r["month"], frozen_at=datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), lag=r["lag"],
                                    wcs=r["wcs"], wcs_lo=r["wcs_lo"], wcs_hi=r["wcs_hi"], gas=r["gas"], gas_lo=r["gas_lo"], gas_hi=r["gas_hi"],
-                                   wcs_actual=np.nan, gas_actual=np.nan, wcs_hit=np.nan, gas_hit=np.nan)
+                                   wcs_actual=np.nan, gas_actual=np.nan, wcs_hit=np.nan, gas_hit=np.nan,
+                                   s_gas=sh["gas"], s_gas_lo=sh["gas_lo"], s_gas_hi=sh["gas_hi"], s_wcs_lo=sh["wcs_lo"], s_wcs_hi=sh["wcs_hi"],
+                                   s_gas_hit=np.nan, s_wcs_hit=np.nan)
+    # shadow values for a month frozen before the experiment began: filled once, still before publication
+    for r in rows:
+        sel = (fm.month == r["month"]) & fm.wcs_actual.isna() & fm.s_gas.isna()
+        for i in fm.index[sel]:
+            sh = r["shadow"]
+            fm.loc[i, ["s_gas", "s_gas_lo", "s_gas_hi", "s_wcs_lo", "s_wcs_hi"]] = [sh["gas"], sh["gas_lo"], sh["gas_hi"], sh["wcs_lo"], sh["wcs_hi"]]
     for i in fm.index[fm.wcs_actual.isna()]:
         mo = fm.at[i, "month"]
         if mo in pub.index:
@@ -232,6 +281,9 @@ def monthly_layer(m, today):
             fm.loc[i, ["wcs_actual", "gas_actual"]] = [a, g]
             fm.at[i, "wcs_hit"] = float(fm.at[i, "wcs_lo"] <= a <= fm.at[i, "wcs_hi"])
             fm.at[i, "gas_hit"] = float(fm.at[i, "gas_lo"] <= g <= fm.at[i, "gas_hi"])
+            if pd.notna(fm.at[i, "s_gas_lo"]):
+                fm.at[i, "s_gas_hit"] = float(fm.at[i, "s_gas_lo"] <= g <= fm.at[i, "s_gas_hi"])
+                fm.at[i, "s_wcs_hit"] = float(fm.at[i, "s_wcs_lo"] <= a <= fm.at[i, "s_wcs_hi"])
     fm.to_csv(fpath, index=False, float_format="%.4f")
     frozen = [{k: (None if pd.isna(v) else (v if isinstance(v, str) else r2(float(v), 3))) for k, v in x.items()} for x in fm.to_dict("records")]
     L2 = 2
@@ -257,6 +309,9 @@ def monthly_layer(m, today):
                          half_life=r2(np.log(.5) / np.log(phi_b), 1) if phi_b > 0 else None),
         backtest=dict(since="2012", lag=L2, n=int(len(ew2)),
                       wcs_mae=r2(np.mean(np.abs(ew2))), wcs_naive_mae=r2(np.mean(np.abs(nw2))),
+                      wcs_cover=r2(past_cover(ew2, L2) * 100, 0), gas_cover=r2(past_cover(eg2, L2) * 100, 0),
+                      gas_mae1_pct=r2(np.mean(np.abs(nowcast_errors(m, "ab_gas", 1))) * 100, 1),
+                      gas_naive_mae1_pct=r2(np.mean(np.abs(naive_errors(m, "ab_gas", 1))) * 100, 1),
                       gas_mae_pct=r2(np.mean(np.abs(eg2)) * 100, 1),
                       gas_naive_mae_pct=r2(np.mean(np.abs(ng2)) * 100, 1),
                       wcs_by_year=per_year(ew2, nw2), gas_by_year=per_year(eg2, ng2, 100)),
@@ -273,7 +328,7 @@ def main():
     today = pd.Timestamp(datetime.now(TZ).date())
     d, m = load()
     out = dict(built=datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), today=str(today.date()),
-               daily=daily_layer(d, today), monthly=monthly_layer(m, today),
+               daily=daily_layer(d, today), monthly=monthly_layer(m, today, d),
                sources=dict(daily="U.S. EIA open data (WTI RWTC, Henry Hub RNGWHHD); Bank of Canada FXUSDCAD",
                             monthly="Government of Alberta Economic Dashboard (WCS, WTI, Alberta natural gas price)"))
     with open(os.path.join(DIR, "site.json"), "w") as fh:

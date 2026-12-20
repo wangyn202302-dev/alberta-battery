@@ -85,3 +85,10 @@ Cause is scenario spread (spike fat tail + calm noise), not intraday conditionin
 ## Phase 9: shadow strategies (experiment, from 2026-12-21)
 
 Two ideas run next to the live paper trades without changing them (`src/shadow.py`): a calm-day hurdle (on low-spike-chance days the plan treats each discharged MWh as 4 or 10 C$ more costly, so it only cycles on wider spreads) and an intraday re-forecast that corrects the rest of the day with a weighted mean of all of today's errors instead of only the last one. They are settled from the same frozen plans into `data/paper/shadow_ledger.csv` and `shadow_summary.csv`, and the site shows them as an experiment. `src/run_v8.py` chose the parameters on 2025 (`results/v8/summary.md`); 2026 had already been used for earlier choices and disagrees with the 2025 pick for the hurdle, so the only clean test is the live days from 2026-12-21 on.
+
+## Oil & gas review (2026-12-20)
+
+- Daily WTI / Henry Hub bands: no look-ahead found (EWMA uses returns up to the last published day; lambda 0.94 is the RiskMetrics constant, not tuned). Replayed coverage is close to 80% (WTI 81%, HH 82%).
+- Monthly nowcast: WCS beats copying the last official number by a wide margin, but its 80% band is too wide (it caught 90% when replayed the way it is made). Alberta gas: two months ahead it beats copying (22% vs 25% average miss), one month ahead it loses (16.5% vs 15.6%), and its 80% band caught only about 60%. The page now says so.
+- Fix: a month is frozen only once EIA has published a day after it (before, a month could be frozen on a partial average).
+- Experiment (frozen in `data/oilgas/frozen_monthly.csv`, columns `s_*`, not shown as the estimate): gas = average in logs of the nowcast and the last official number, band from the 5-95% quantiles of its last 36 errors; WCS band from the 10-90% quantiles of the last 60 errors. Chosen after looking at 2012-2026, so only months frozen from 2026-11 on count as a test.
