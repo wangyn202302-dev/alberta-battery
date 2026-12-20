@@ -98,23 +98,38 @@ jobs:
           python src/build_site.py --template src/site_template_v3.html --out .site_build
           python src/check_site.py .site_build
 
-      - name: Dry-run plan vs the Mac's last frozen plan (nothing live is touched)
+      - name: Replay the Mac's last frozen plan here and compare (nothing live is touched)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
         run: |
           D=$(ls data/paper/plans/*.json | sort | tail -1 | xargs basename | cut -c1-10)
           PREV=$(python -c "import datetime as d; print(d.date.fromisoformat('$D') - d.timedelta(days=1))")
+          # (a) historical dry run: archive data only (no live weather / partial prices), as before
           python src/paper_trade.py plan --asof "$PREV"
+          # (b) live replay: a copy of data/paper without D's plan, live data, this runner's models
+          rm -rf data/paper_replay && cp -R data/paper data/paper_replay
+          rm -rf data/paper_replay/cache data/paper_replay/plans/$D.*
+          python - "$D" <<'PY'
+          import sys
+          sys.path.insert(0, "src")
+          import pandas as pd
+          import paper_trade as pt
+          pt.make_plan(pd.Timestamp(sys.argv[1]), "data/paper_replay", True, "replay")
+          PY
           python - "$D" <<'PY'
           import json, sys
           import numpy as np
           d = sys.argv[1]
           mac = json.load(open(f"data/paper/plans/{d}.json"))
-          gh = json.load(open(f"data/paper_dryrun/plans/{d}.json"))
-          a, b = np.array(mac["forecast_w"]), np.array(gh["forecast_w"])
-          print(f"plan {d}: max |forecast difference| = {np.abs(a - b).max():.3f} C$/MWh, mean = {np.abs(a - b).mean():.3f}")
-          print(f"spike chance: Mac {mac.get('p_weather')}  GitHub {gh.get('p_weather')}")
+          for name, path in [("dry run (archive only)", "data/paper_dryrun"), ("live replay", "data/paper_replay")]:
+              gh = json.load(open(f"{path}/plans/{d}.json"))
+              for k in ("forecast_w", "forecast_old"):
+                  if k in mac and k in gh:
+                      a, b = np.array(mac[k], float), np.array(gh[k], float)
+                      print(f"{name}: {k} max |diff| {np.nanmax(np.abs(a - b)):.3f}, mean {np.nanmean(np.abs(a - b)):.3f}")
+              print(f"{name}: spike chance Mac {mac.get('p_weather')} here {gh.get('p_weather')}")
+              mw, gw = mac.get("weather_daily", {}), gh.get("weather_daily", {})
+              print(f"{name}: weather " + ", ".join(f"{k} {mw.get(k)}/{gw.get(k)}" for k in mw))
           PY
-
       - name: Live nightly
         if: github.event_name == 'schedule' || inputs.mode != 'check'
         env:
