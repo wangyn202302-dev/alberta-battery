@@ -22,6 +22,8 @@ on:
     - cron: "40 5 * * *"   # 23:40 Alberta time (UTC-6). The Mac ran at 00:10, but GitHub can start
                            # scheduled runs late and a plan must be frozen by 00:45 (GRACE_MIN), so
                            # this runs before midnight; the last hour or two of today are then imputed.
+    - cron: "15 6 * * *"   # 00:15 Alberta: backup for the same day's plan. If 23:40 froze it, this run
+                           # only sees "exists", settles and refreshes the site.
 
 concurrency:
   group: nightly

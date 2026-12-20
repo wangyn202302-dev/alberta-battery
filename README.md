@@ -55,7 +55,7 @@ With parameters chosen on 2025 only and frozen, no combination beats determinist
 
 ### Nightly on GitHub (in use since 2026-12-20; the Mac job is unloaded)
 
-`.github/workflows/nightly.yml` runs the same script on GitHub Actions. To switch over:
+`.github/workflows/nightly.yml` runs the same script on GitHub Actions, at 23:40 Alberta time with a backup run at 00:15. To switch over:
 1. Settings > Secrets and variables > Actions: add `EIA_API_KEY` (from `secrets/eia_api_key.txt`) and `PAGES_TOKEN` (fine-grained personal access token, repository chinookforecast/chinookforecast.github.io, Contents: read and write).
 2. Actions > Nightly update > Run workflow, mode `check` (build and test only), then mode `live`.
 3. After a good live run: `launchctl unload` the Mac job, then uncomment the `schedule` in the workflow. Never run both, or two machines try to freeze the same day.
