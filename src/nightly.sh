@@ -21,7 +21,7 @@ if ! git pull -q --rebase --autostash origin main; then
 fi
 
 # 2. Data jobs (each one may fail on its own without stopping the rest)
-$PY src/paper_trade.py daily || log "paper_trade failed"
+if [ -n "$SKIP_TRADE" ]; then log "SKIP_TRADE set: no paper trading this run"; else $PY src/paper_trade.py daily || log "paper_trade failed"; fi
 # Alberta oil & gas: fetch EIA / Alberta / BoC data, freeze tomorrow's ranges, score past ones
 $PY src/oilgas/fetch.py && $PY src/oilgas/model.py || log "oil & gas update failed"
 

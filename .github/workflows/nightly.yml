@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = build and test only; live = trade, publish the site, push data"
+        description: "check = build and test only; publish = everything except trading, plus a dry-run plan compared with the Mac's last frozen plan; live = the full nightly"
         type: choice
-        options: [check, live]
+        options: [check, publish, live]
         default: check
   # schedule:
   #   - cron: "40 5 * * *"   # 23:40 Alberta time (UTC-6). The Mac runs at 00:10, but GitHub can start
@@ -63,7 +63,7 @@ jobs:
 
       # --- live only: the weather archive (a fixed file, downloaded once) and the monthly model cache
       - name: Restore weather archive
-        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        if: github.event_name == 'schedule' || inputs.mode != 'check'
         id: wx
         uses: actions/cache/restore@v4
         with:
@@ -71,18 +71,18 @@ jobs:
           key: weather-archive-v1
 
       - name: Download weather archive
-        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.wx.outputs.cache-hit != 'true'
+        if: (github.event_name == 'schedule' || inputs.mode != 'check') && steps.wx.outputs.cache-hit != 'true'
         run: python -c "import sys; sys.path.insert(0, 'src'); import weather; weather.fetch(era5=False)"
 
       - name: Save weather archive
-        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.wx.outputs.cache-hit != 'true'
+        if: (github.event_name == 'schedule' || inputs.mode != 'check') && steps.wx.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: data/weather/forecast_raw.csv
           key: weather-archive-v1
 
       - name: Restore model cache
-        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        if: github.event_name == 'schedule' || inputs.mode != 'check'
         uses: actions/cache/restore@v4
         with:
           path: data/paper/cache
@@ -96,19 +96,37 @@ jobs:
           python src/build_site.py --template src/site_template_v3.html --out .site_build
           python src/check_site.py .site_build
 
+      - name: Dry-run plan vs the Mac's last frozen plan (nothing live is touched)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
+        run: |
+          D=$(ls data/paper/plans/*.json | sort | tail -1 | xargs basename | cut -c1-10)
+          PREV=$(python -c "import datetime as d; print(d.date.fromisoformat('$D') - d.timedelta(days=1))")
+          python src/paper_trade.py plan --asof "$PREV"
+          python - "$D" <<'PY'
+          import json, sys
+          import numpy as np
+          d = sys.argv[1]
+          mac = json.load(open(f"data/paper/plans/{d}.json"))
+          gh = json.load(open(f"data/paper_dryrun/plans/{d}.json"))
+          a, b = np.array(mac["forecast_w"]), np.array(gh["forecast_w"])
+          print(f"plan {d}: max |forecast difference| = {np.abs(a - b).max():.3f} C$/MWh, mean = {np.abs(a - b).mean():.3f}")
+          print(f"spike chance: Mac {mac.get('p_weather')}  GitHub {gh.get('p_weather')}")
+          PY
+
       - name: Live nightly
-        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        if: github.event_name == 'schedule' || inputs.mode != 'check'
         env:
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
           PAGES_REPO_URL: https://x-access-token:${{ secrets.PAGES_TOKEN }}@github.com/chinookforecast/chinookforecast.github.io.git
         run: |
           test -n "${{ secrets.PAGES_TOKEN }}" || { echo "PAGES_TOKEN secret is missing"; exit 1; }
+          if [ "${{ inputs.mode }}" = publish ]; then export SKIP_TRADE=1; fi
           git config --global user.name "chinook-nightly"
           git config --global user.email "279909891+wangyn202302-dev@users.noreply.github.com"
           bash src/nightly.sh
 
       - name: Save model cache
-        if: always() && (github.event_name == 'schedule' || inputs.mode == 'live')
+        if: always() && (github.event_name == 'schedule' || inputs.mode != 'check')
         uses: actions/cache/save@v4
         with:
           path: data/paper/cache
