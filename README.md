@@ -53,7 +53,7 @@ With parameters chosen on 2025 only and frozen, no combination beats determinist
 
 `src/nightly.sh` (started on the Mac by launchd through `src/nightly_launch.py`) pulls the latest code, runs paper trading and the oil & gas update, builds the site into `.site_build`, checks it with `src/check_site.py`, publishes it to chinookforecast.github.io only if both pass, and pushes the day's data (prices, forecast history, weather, plans, ledger, oil & gas) back to this repository. If the pull fails it still trades but does not publish.
 
-### Nightly on GitHub (optional, replaces the Mac)
+### Nightly on GitHub (in use since 2026-12-20; the Mac job is unloaded)
 
 `.github/workflows/nightly.yml` runs the same script on GitHub Actions. To switch over:
 1. Settings > Secrets and variables > Actions: add `EIA_API_KEY` (from `secrets/eia_api_key.txt`) and `PAGES_TOKEN` (fine-grained personal access token, repository chinookforecast/chinookforecast.github.io, Contents: read and write).

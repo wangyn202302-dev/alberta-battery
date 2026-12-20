@@ -6,8 +6,8 @@
 #      chinookforecast/chinookforecast.github.io only).
 #   2. Actions > Nightly update > Run workflow with mode "check": builds and checks the site
 #      without trading or publishing. Then once with mode "live".
-#   3. Only after a good live run: switch off the Mac job (launchctl unload) and uncomment
-#      the schedule below, so the two never freeze the same day's plan.
+#   3. Only after a good run: switch off the Mac job (launchctl unload) and turn on the
+#      schedule below, so the two never freeze the same day's plan. (Done 2026-12-20.)
 name: Nightly update
 
 on:
@@ -18,10 +18,10 @@ on:
         type: choice
         options: [check, publish, live]
         default: check
-  # schedule:
-  #   - cron: "40 5 * * *"   # 23:40 Alberta time (UTC-6). The Mac runs at 00:10, but GitHub can start
-  #                          # scheduled runs late and a plan must be frozen by 00:45 (GRACE_MIN), so
-  #                          # this runs before midnight; the last hour or two of today are then imputed.
+  schedule:   # turned on 2026-12-20, after the Mac job (com.alberta-battery.paper-trade) was unloaded
+    - cron: "40 5 * * *"   # 23:40 Alberta time (UTC-6). The Mac ran at 00:10, but GitHub can start
+                           # scheduled runs late and a plan must be frozen by 00:45 (GRACE_MIN), so
+                           # this runs before midnight; the last hour or two of today are then imputed.
 
 concurrency:
   group: nightly
