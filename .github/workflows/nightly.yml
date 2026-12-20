@@ -166,6 +166,24 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+      - name: Screenshots also on the site-shots branch (manual check / publish runs only)
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.mode != 'live' && hashFiles('shots/report.txt') != ''
+        run: |
+          python - <<'PY'
+          import glob, os
+          from PIL import Image
+          os.makedirs("shots_jpg", exist_ok=True)
+          for f in sorted(glob.glob("shots/*.png")):
+              im = Image.open(f).convert("RGB")
+              if im.width > 1280:
+                  im = im.resize((1280, round(im.height * 1280 / im.width)))
+              im.save("shots_jpg/" + os.path.basename(f)[:-4] + ".jpg", quality=70, optimize=True)
+          PY
+          cp shots/report.txt shots_jpg/
+          cd shots_jpg && git init -q -b site-shots && git add -A
+          git -c user.name=chinook-nightly -c user.email=279909891+wangyn202302-dev@users.noreply.github.com commit -q -m "Screenshots of the built site, run ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:site-shots
+
       - name: Open or update an issue when something went wrong (GitHub emails the repo owner)
         if: failure() && (github.event_name == 'schedule' || inputs.mode == 'live')
         env:
