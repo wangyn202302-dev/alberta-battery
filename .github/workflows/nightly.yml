@@ -1,0 +1,91 @@
+# Nightly update on GitHub instead of the Mac (src/nightly.sh does the work in both places).
+#
+# Set up once (see README, "Nightly on GitHub"):
+#   1. Repository secrets: EIA_API_KEY (the key in secrets/eia_api_key.txt on the Mac) and
+#      PAGES_TOKEN (a fine-grained token with Contents: read and write on
+#      chinookforecast/chinookforecast.github.io only).
+#   2. Actions > Nightly update > Run workflow with mode "check": builds and checks the site
+#      without trading or publishing. Then once with mode "live".
+#   3. Only after a good live run: switch off the Mac job (launchctl unload) and uncomment
+#      the schedule below, so the two never freeze the same day's plan.
+name: Nightly update
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = build and test only; live = trade, publish the site, push data"
+        type: choice
+        options: [check, live]
+        default: check
+  # schedule:
+  #   - cron: "40 5 * * *"   # 23:40 Alberta time (UTC-6). The Mac runs at 00:10, but GitHub can start
+  #                          # scheduled runs late and a plan must be frozen by 00:45 (GRACE_MIN), so
+  #                          # this runs before midnight; the last hour or two of today are then imputed.
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # push data commits back to this repository
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PY: python
+      TZ: America/Edmonton
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 50
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Alberta time zone is UTC-6
+        run: |
+          python - <<'PY'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          off = datetime.now(ZoneInfo("America/Edmonton")).utcoffset().total_seconds() / 3600
+          print("America/Edmonton offset:", off)
+          assert off == -6, "this runner's time zone data does not have Alberta's permanent UTC-6 yet"
+          PY
+
+      - name: Restore weather archive and model cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/weather
+            data/paper/cache
+          key: nightly-state-${{ github.run_id }}
+          restore-keys: nightly-state-
+
+      - name: Weather archive (downloaded once, then cached)
+        run: test -f data/weather/forecast_raw.csv || python src/weather.py
+
+      - name: Check (build and test, nothing published)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
+        run: |
+          python src/build_site.py --template src/site_template_v3.html --out .site_build
+          python src/check_site.py .site_build
+
+      - name: Live nightly
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+          PAGES_REPO_URL: https://x-access-token:${{ secrets.PAGES_TOKEN }}@github.com/chinookforecast/chinookforecast.github.io.git
+        run: |
+          test -n "${{ secrets.PAGES_TOKEN }}" || { echo "PAGES_TOKEN secret is missing"; exit 1; }
+          git config --global user.name "chinook-nightly"
+          git config --global user.email "279909891+wangyn202302-dev@users.noreply.github.com"
+          bash src/nightly.sh

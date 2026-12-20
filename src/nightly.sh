@@ -5,8 +5,9 @@
 # (docs/ here only holds redirects to the new address.)
 # launchd starts this through src/nightly_launch.py (macOS blocks launchd bash from ~/Documents).
 cd "$(dirname "$0")/.." || exit 1
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-PY=.venv/bin/python
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+PY=${PY:-.venv/bin/python}                       # GitHub Actions sets PY=python
+PAGES_REPO_URL=${PAGES_REPO_URL:-https://github.com/chinookforecast/chinookforecast.github.io.git}   # Actions adds a token
 log() { echo "[nightly $(date '+%F %T')] $*"; }
 
 # 1. Latest code first. If the pull fails we still trade and freeze tonight's plans (a missed
@@ -26,7 +27,7 @@ $PY src/oilgas/fetch.py && $PY src/oilgas/model.py || log "oil & gas update fail
 
 # 3. Build into a scratch folder; publish only if the build and the checks pass
 if [ "$PUBLISH" = 1 ]; then
-  [ -d .site/.git ] || git clone -q https://github.com/chinookforecast/chinookforecast.github.io.git .site
+  [ -d .site/.git ] || git clone -q "$PAGES_REPO_URL" .site
   BUILD=.site_build
   rm -rf "$BUILD"; mkdir -p "$BUILD"
   cp .site/feed.xml "$BUILD"/ 2>/dev/null   # the RSS feed keeps its last 30 items from the live copy

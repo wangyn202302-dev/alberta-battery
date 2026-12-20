@@ -1,0 +1,11 @@
+# Python packages for the nightly job on GitHub Actions (.github/workflows/nightly.yml).
+# Locally the project uses .venv. To pin GitHub to exactly the same versions as the Mac, replace
+# these lines with the output of:  .venv/bin/pip freeze | grep -iE 'pandas|numpy|scipy|lightgbm|scikit-learn|matplotlib|requests|highspy'
+pandas
+numpy
+scipy
+lightgbm
+scikit-learn
+matplotlib
+requests
+highspy

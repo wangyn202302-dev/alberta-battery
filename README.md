@@ -49,6 +49,17 @@ With parameters chosen on 2025 only and frozen, no combination beats determinist
 - `src/archive_aeso.py` hourly snapshots of AESO real-time reports that have no public history (supply/demand, 7-day available capability by fuel, supply surplus, forecast vintages) into `data/archive/`
 - `analysis/`, `results/*/` figures, CSVs and Chinese summaries
 
+## Nightly job
+
+`src/nightly.sh` (started on the Mac by launchd through `src/nightly_launch.py`) pulls the latest code, runs paper trading and the oil & gas update, builds the site into `.site_build`, checks it with `src/check_site.py`, publishes it to chinookforecast.github.io only if both pass, and pushes the day's data (prices, forecast history, weather, plans, ledger, oil & gas) back to this repository. If the pull fails it still trades but does not publish.
+
+### Nightly on GitHub (optional, replaces the Mac)
+
+`.github/workflows/nightly.yml` runs the same script on GitHub Actions. To switch over:
+1. Settings > Secrets and variables > Actions: add `EIA_API_KEY` (from `secrets/eia_api_key.txt`) and `PAGES_TOKEN` (fine-grained personal access token, repository chinookforecast/chinookforecast.github.io, Contents: read and write).
+2. Actions > Nightly update > Run workflow, mode `check` (build and test only), then mode `live`.
+3. After a good live run: `launchctl unload` the Mac job, then uncomment the `schedule` in the workflow. Never run both, or two machines try to freeze the same day.
+
 ## Phase 5: weather forecasts
 
 Adding archived day-ahead weather forecasts (temperature, 100 m wind, solar radiation; Open-Meteo Previous Runs, no look-ahead) to the price forecast lifts MPC + correction from 52.4% to **61.7%** of perfect foresight on the 2026 hold-out (+9.2 pp, 90% CI +5.7 to +13.2). Wind is the single most important feature. See `results/v5/summary.md`.
