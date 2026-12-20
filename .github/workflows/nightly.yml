@@ -19,11 +19,12 @@ on:
         options: [check, publish, live]
         default: check
   schedule:   # turned on 2026-12-20, after the Mac job (com.alberta-battery.paper-trade) was unloaded
-    - cron: "40 5 * * *"   # 23:40 Alberta time (UTC-6). The Mac ran at 00:10, but GitHub can start
-                           # scheduled runs late and a plan must be frozen by 00:45 (GRACE_MIN), so
-                           # this runs before midnight; the last hour or two of today are then imputed.
-    - cron: "15 6 * * *"   # 00:15 Alberta: backup for the same day's plan. If 23:40 froze it, this run
-                           # only sees "exists", settles and refreshes the site.
+    # A plan must be frozen by 00:45 Alberta (GRACE_MIN) and GitHub can start scheduled runs late,
+    # so three tries; once one has frozen the plan the later ones only see "exists", settle and
+    # refresh the site. Only the last one reports a missing plan as a problem (FINAL=1).
+    - cron: "25 5 * * *"   # 23:25 Alberta (UTC-6); the last hour or two of today are imputed
+    - cron: "55 5 * * *"   # 23:55 Alberta
+    - cron: "20 6 * * *"   # 00:20 Alberta: last try
 
 concurrency:
   group: nightly
@@ -31,6 +32,7 @@ concurrency:
 
 permissions:
   contents: write   # push data commits back to this repository
+  issues: write     # open an issue (GitHub emails you) when a nightly run has a problem
 
 jobs:
   nightly:
@@ -51,7 +53,10 @@ jobs:
           cache: pip
 
       - name: Install packages
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install playwright            # only for the screenshots of the built site (src/shot_site.py)
+          python -m playwright install --with-deps chromium
 
       - name: Alberta time zone is UTC-6
         run: |
@@ -97,6 +102,7 @@ jobs:
           python src/oilgas/model.py      # oil & gas site.json from the repo's data (not committed here)
           python src/build_site.py --template src/site_template_v3.html --out .site_build
           python src/check_site.py .site_build
+          python src/shot_site.py .site_build shots
 
       - name: Replay the Mac's last frozen plan here and compare (nothing live is touched)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'
@@ -135,6 +141,8 @@ jobs:
         env:
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
           PAGES_REPO_URL: https://x-access-token:${{ secrets.PAGES_TOKEN }}@github.com/chinookforecast/chinookforecast.github.io.git
+          SITE_SHOTS: shots   # open every page in a real browser before publishing (src/shot_site.py)
+          FINAL: ${{ (github.event_name != 'schedule' || github.event.schedule == '20 6 * * *') && '1' || '0' }}
         run: |
           test -n "${{ secrets.PAGES_TOKEN }}" || { echo "PAGES_TOKEN secret is missing"; exit 1; }
           if [ "${{ inputs.mode }}" = publish ]; then export SKIP_TRADE=1; fi
@@ -148,3 +156,28 @@ jobs:
         with:
           path: data/paper/cache
           key: paper-cache-v2-${{ github.run_id }}
+
+      - name: Screenshots of every page
+        if: always() && (github.event_name == 'schedule' || inputs.mode != '')
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-shots
+          path: shots/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Open or update an issue when something went wrong (GitHub emails the repo owner)
+        if: failure() && (github.event_name == 'schedule' || inputs.mode == 'live')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          WHAT=$(cat .nightly_problems 2>/dev/null || echo "a step of the workflow failed before or outside src/nightly.sh")
+          BODY=$(printf 'Nightly run at %s (Alberta) had a problem:\n\n%s\n\nLog and screenshots: %s\n\nClose this issue once it is sorted out; the next problem opens a new one.' "$(date '+%F %H:%M')" "$WHAT" "$RUN")
+          N=$(gh issue list --state open --label nightly --json number --jq '.[0].number' 2>/dev/null)
+          if [ -n "$N" ]; then
+            gh issue comment "$N" --body "$BODY"
+          else
+            gh label create nightly --color B60205 --description "Problems in the nightly run" 2>/dev/null || true
+            gh issue create --title "Nightly problem $(date +%F)" --label nightly --body "$BODY"
+          fi

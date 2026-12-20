@@ -21,3 +21,5 @@ data/social/
 .site_build/
 
 secrets/
+.nightly_problems
+shots/

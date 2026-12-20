@@ -778,7 +778,7 @@ def cmd_daily(args):
         log(f"PLAN FAILED: {e}\n{traceback.format_exc()}")
     log(f"daily done in {time.time() - t0:.0f}s; failures: {fails or 'none'}")
     if fails:
-        sys.exit(1)
+        sys.exit(2 if fails == ["plan_refused"] else 1)     # 2 = only the plan was refused (nightly.sh checks the plan itself)
 
 
 def cmd_validate(args):
