@@ -5,3 +5,4 @@ run_ts,target,status,reason
 2026-12-19 09:10:09,2026-12-20,refused,only 8 h of D-1 prices (last 2026-12-19 07:00:00)
 2026-12-20 00:51:42,2026-12-20,refused,run at 2026-12-20 00:51:42 is more than 45 min after the start of 2026-12-20
 2026-12-20 01:16:29,2026-12-20,refused,run at 2026-12-20 01:16:29 is more than 45 min after the start of 2026-12-20
+2026-12-21 07:13:27,2026-12-22,refused,only 7 h of D-1 prices (last 2026-12-21 06:00:00)

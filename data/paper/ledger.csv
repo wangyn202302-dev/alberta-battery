@@ -1,2 +1,3 @@
 date,status,decision,p_weather,e_prev,max_price,spike_day,plan_run_ts,imputed_prev_day_hours,profit_D_weather,mwh_D_weather,profit_F18,mwh_F18,profit_switch,mwh_switch,profit_fixed_clock,mwh_fixed_clock,profit_perfect,mwh_perfect,capture_D_weather,capture_F18,capture_switch,capture_fixed_clock,settled_ts
-2026-12-19,settled,D_weather,0.0206,0.6564,82.85,False,2026-12-19 00:13:44,0,633.7038,36.8,633.7038,36.8,633.7038,36.8,107.281,9.2,1575.0499,46.0,0.4023,0.4023,0.4023,0.0681,2026-12-20 00:51:42
+2026-12-19,settled,D_weather,0.0206,0.6564,82.85,False,2026-12-19 00:13:44,0.0,633.7038,36.8,633.7038,36.8,633.7038,36.8,107.281,9.2,1575.0499,46.0,0.4023,0.4023,0.4023,0.0681,2026-12-20 00:51:42
+2026-12-20,missing,,,,,,,,,,,,,,,,,,,,,,2026-12-21 07:13:27
