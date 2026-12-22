@@ -98,31 +98,59 @@ def alberta_monthly():
     return df
 
 
+STALE_DAILY_DAYS = 14      # EIA usually lags about a week; older than this is a real problem
+STALE_MONTHLY_DAYS = 100   # Alberta publishes about two months late
+
+
 def main():
+    """Each source may fail on its own (the Alberta site sometimes refuses cloud machines with 403);
+    the last saved copy is then kept. Exit 1 only when the saved data has become too old."""
     os.makedirs(OUT, exist_ok=True)
     t0 = time.time()
-    fx = boc_fx()
-    fdaily = os.path.join(OUT, "daily.csv")
+    fdaily, fmonthly = os.path.join(OUT, "daily.csv"), os.path.join(OUT, "monthly.csv")
+    old_d = pd.read_csv(fdaily, index_col="date", parse_dates=True) if os.path.exists(fdaily) else None
+    notes = []
+    try:
+        fx = boc_fx()
+    except Exception as e:                           # noqa: BLE001
+        notes.append(f"Bank of Canada failed ({e})")
+        fx = old_d["usdcad"].dropna() if old_d is not None else pd.Series(dtype=float)
     try:
         daily = pd.DataFrame({k: eia_daily(*v) for k, v in EIA_SERIES.items()})
         daily["usdcad"] = fx.reindex(daily.index.union(fx.index)).ffill().reindex(daily.index)
         daily.index.name = "date"
         daily.to_csv(fdaily, float_format="%.4f")
     except Exception as e:                           # noqa: BLE001
-        print(f"oilgas: EIA fetch failed ({e}); keeping the previous daily.csv")
-        if not os.path.exists(fdaily):
-            daily = pd.DataFrame(columns=["wti", "hh", "usdcad"], index=pd.DatetimeIndex([], name="date"))
-        else:
-            daily = pd.read_csv(fdaily, index_col="date", parse_dates=True)
-    monthly = alberta_monthly()
+        notes.append(f"EIA failed ({e})")
+        daily = old_d if old_d is not None else pd.DataFrame(
+            columns=["wti", "hh", "usdcad"], index=pd.DatetimeIndex([], name="date"))
+    try:
+        monthly = alberta_monthly()
+    except Exception as e:                           # noqa: BLE001
+        notes.append(f"Alberta economic data failed ({e})")
+        if not os.path.exists(fmonthly):
+            raise
+        monthly = pd.read_csv(fmonthly, index_col="month")[["wcs", "wti_m", "ab_gas"]]
     m_fx = fx.groupby(fx.index.strftime("%Y-%m")).mean()
     m_hh = daily["hh"].groupby(daily.index.strftime("%Y-%m")).mean()
     monthly["usdcad"] = m_fx.reindex(monthly.index)
     monthly["hh_m"] = m_hh.reindex(monthly.index)
-    monthly.to_csv(os.path.join(OUT, "monthly.csv"), float_format="%.4f")
+    monthly.to_csv(fmonthly, float_format="%.4f")
     last = {c: (str(daily[c].dropna().index.max().date()) if daily[c].notna().any() else None) for c in ("wti", "hh", "usdcad")}
     lm = {c: monthly[c].dropna().index.max() for c in ("wcs", "ab_gas")}
     print(f"oilgas: daily {len(daily)} rows, last {last}; monthly {len(monthly)} rows, last {lm}; {time.time() - t0:.0f}s")
+    for n in notes:
+        print(f"oilgas: WARNING {n}; kept the last saved copy")
+    today = pd.Timestamp.now().normalize()
+    stale = []
+    if last["wti"] is None or (today - pd.Timestamp(last["wti"])).days > STALE_DAILY_DAYS:
+        stale.append(f"EIA daily prices end {last['wti']}")
+    if (today - pd.Timestamp(min(lm.values()) + "-01")).days > STALE_MONTHLY_DAYS + 31:
+        stale.append(f"Alberta monthly prices end {min(lm.values())}")
+    if stale:
+        print("oilgas: STALE " + "; ".join(stale))
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
