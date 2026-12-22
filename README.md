@@ -55,7 +55,7 @@ With parameters chosen on 2025 only and frozen, no combination beats determinist
 
 ### Nightly on GitHub (in use since 2026-12-20; the Mac job is unloaded)
 
-`.github/workflows/nightly.yml` runs the same script on GitHub Actions at 23:25, 23:55 and 00:20 Alberta time (a plan must be frozen by 00:45; later runs only settle and refresh if an earlier one froze it).
+`.github/workflows/nightly.yml` runs the same script on GitHub Actions. GitHub's own schedule (23:25, 23:55, 00:20 Alberta) started about 8 hours late on 2026-12-21, so the run that freezes the plan is started on time from outside: a nightly Claude scheduled task dispatches mode `live` at 23:20 Alberta time (Alberta Time, UTC-6 all year since 2026-11-01; 22:20 in Vancouver). The schedule stays as a backup; a late run still settles and refreshes the site, and a day with no plan by 00:45 is reported once.
 
 - **Problems:** `nightly.sh` lists problems (failed pull, trading, oil & gas, build or check, push, and on the last try a day with no frozen plan) and exits 1; the workflow then opens or comments on an issue labelled `nightly`, which GitHub emails to the repository owner.
 - **Real-browser check:** `src/shot_site.py` opens every page (English and Chinese, desktop and phone) in Chromium before publishing; a JavaScript error or a page that fails to load stops the publish. Screenshots are kept as the run's `site-shots` artifact, and manual check/publish runs also put them on the `site-shots` branch.
