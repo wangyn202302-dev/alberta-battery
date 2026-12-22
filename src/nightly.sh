@@ -28,18 +28,19 @@ if [ -n "$SKIP_TRADE" ]; then log "SKIP_TRADE set: no paper trading this run"; e
   [ $rc = 0 ] || [ $rc = 2 ] || problem "paper_trade failed (exit $rc, see the log above)"   # 2 = plan refused only
 fi
 
-# 2b. Was the target day's plan frozen? (Target = tomorrow if it is 03:00 or later in Alberta.)
-#     FINAL=0 means a later scheduled run will try again, so a missing plan is only a warning.
+# 2b. Was a plan lost? A plan for day T must be frozen by T 00:45 Alberta time. Once that time has
+#     passed with no plan for today, the day is lost: report it once (data/paper/alerted_missing.txt).
+#     A run outside the window (for example one GitHub starts hours late) is not a problem by itself.
 if [ -z "$SKIP_TRADE" ]; then
-  D=$($PY -c "from datetime import datetime,timedelta;from zoneinfo import ZoneInfo;n=datetime.now(ZoneInfo('America/Edmonton'));print((n.date()+timedelta(days=1 if n.hour>=3 else 0)).isoformat())")
-  if [ -f "data/paper/plans/$D.json" ]; then
-    log "plan for $D is frozen"
-  elif [ "${FINAL:-1}" = 1 ]; then
-    problem "no frozen plan for $D: that day will be recorded as missing"
-  else
-    log "no plan for $D yet; a later run tonight will try again"
+  read -r T PAST <<<"$($PY -c "from datetime import datetime;from zoneinfo import ZoneInfo;n=datetime.now(ZoneInfo('America/Edmonton'));print(n.date().isoformat(), int(n.hour*60+n.minute>45))")"
+  if [ -f "data/paper/plans/$T.json" ]; then
+    log "plan for $T is frozen"
+  elif [ "$PAST" = 1 ] && ! grep -qx "$T" data/paper/alerted_missing.txt 2>/dev/null; then
+    problem "no plan was frozen for $T before 00:45 Alberta time: that day will be recorded as missing"
+    echo "$T" >> data/paper/alerted_missing.txt
   fi
 fi
+
 # Alberta oil & gas: fetch EIA / Alberta / BoC data, freeze tomorrow's ranges, score past ones
 $PY src/oilgas/fetch.py && $PY src/oilgas/model.py || problem "oil & gas update failed"
 
@@ -69,7 +70,7 @@ fi
 
 # 4. Inputs and records back to this repo (small CSV/JSON files, a few MB in all)
 git add -u data
-for f in data/paper/ledger.csv data/paper/running_summary.csv data/paper/shadow_ledger.csv data/paper/shadow_summary.csv data/paper/plans data/paper/plans_superseded \
+for f in data/paper/alerted_missing.txt data/paper/ledger.csv data/paper/running_summary.csv data/paper/shadow_ledger.csv data/paper/shadow_summary.csv data/paper/plans data/paper/plans_superseded \
          data/oilgas/frozen_daily.csv data/oilgas/frozen_monthly.csv data/oilgas/site.json; do
   [ -e "$f" ] && git add "$f"
 done

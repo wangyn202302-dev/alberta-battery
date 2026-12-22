@@ -19,9 +19,10 @@ on:
         options: [check, publish, live, alert-test]
         default: check
   schedule:   # turned on 2026-12-20, after the Mac job (com.alberta-battery.paper-trade) was unloaded
-    # A plan must be frozen by 00:45 Alberta (GRACE_MIN) and GitHub can start scheduled runs late,
-    # so three tries; once one has frozen the plan the later ones only see "exists", settle and
-    # refresh the site. Only the last one reports a missing plan as a problem (FINAL=1).
+    # Backup only: on 2026-12-21 GitHub started these about 8 hours late. The run that freezes the
+    # plan is started on time from outside (a nightly Claude scheduled task dispatches mode=live at
+    # 23:20 Alberta). A plan must be frozen by 00:45 Alberta (GRACE_MIN); a late run still settles,
+    # updates oil & gas and refreshes the site, and nightly.sh reports a lost day once.
     - cron: "25 5 * * *"   # 23:25 Alberta (UTC-6); the last hour or two of today are imputed
     - cron: "55 5 * * *"   # 23:55 Alberta
     - cron: "20 6 * * *"   # 00:20 Alberta: last try
@@ -148,7 +149,6 @@ jobs:
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
           PAGES_REPO_URL: https://x-access-token:${{ secrets.PAGES_TOKEN }}@github.com/chinookforecast/chinookforecast.github.io.git
           SITE_SHOTS: shots   # open every page in a real browser before publishing (src/shot_site.py)
-          FINAL: ${{ (github.event_name != 'schedule' || github.event.schedule == '20 6 * * *') && '1' || '0' }}
         run: |
           test -n "${{ secrets.PAGES_TOKEN }}" || { echo "PAGES_TOKEN secret is missing"; exit 1; }
           if [ "${{ inputs.mode }}" = publish ]; then export SKIP_TRADE=1; fi
