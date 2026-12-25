@@ -14,18 +14,23 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = build and test only; publish = everything except trading, plus a replay of the last frozen plan; live = the full nightly; alert-test = fail on purpose to test the issue/email alert"
+        description: "check = build and test only; publish = everything except trading, plus a replay of the last frozen plan; live = the full nightly; alert-test = fail on purpose to test the issue/email alert; keeper = wait until 23:20 Alberta, then live"
         type: choice
-        options: [check, publish, live, alert-test]
+        options: [check, publish, live, alert-test, keeper]
         default: check
   schedule:   # turned on 2026-12-20, after the Mac job (com.alberta-battery.paper-trade) was unloaded
     # Backup only: on 2026-12-21 GitHub started these about 8 hours late. The run that freezes the
     # plan is started on time from outside (a nightly Claude scheduled task dispatches mode=live at
     # 23:20 Alberta). A plan must be frozen by 00:45 Alberta (GRACE_MIN); a late run still settles,
     # updates oil & gas and refreshes the site, and nightly.sh reports a lost day once.
-    - cron: "25 5 * * *"   # 23:25 Alberta (UTC-6); the last hour or two of today are imputed
-    - cron: "55 5 * * *"   # 23:55 Alberta
-    - cron: "20 6 * * *"   # 00:20 Alberta: last try
+    # GitHub has been starting scheduled runs about 7 hours late (Dec 21-24: 05:25 UTC fired at
+    # 12:28 UTC and so on). Keeper runs do not depend on the start time: whenever one starts it waits
+    # on the runner until 23:20 Alberta (if that is at most 5 h 30 min away) and then runs live;
+    # otherwise it runs at once. Three start times cover any delay from 0 to about 12 hours:
+    - cron: "0 17 * * *"    # 11:00 Alberta, keeper (useful when GitHub is 6.5-12 h late)
+    - cron: "30 20 * * *"   # 14:30 Alberta, keeper (useful when 3-9 h late)
+    - cron: "50 23 * * *"   # 17:50 Alberta, keeper (useful when 0-5.5 h late)
+    - cron: "25 5 * * *"    # 23:25 Alberta, plain run: when late it settles yesterday and refreshes the site
 
 concurrency:
   group: nightly
@@ -38,7 +43,7 @@ permissions:
 jobs:
   nightly:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 360   # a keeper run may wait up to 5 h 30 min
     env:
       PY: python
       TZ: America/Edmonton
@@ -143,6 +148,24 @@ jobs:
               mw, gw = mac.get("weather_daily", {}), gh.get("weather_daily", {})
               print(f"{name}: weather " + ", ".join(f"{k} {mw.get(k)}/{gw.get(k)}" for k in mw))
           PY
+      - name: Keeper - wait for the freeze window (23:20 Alberta)
+        if: (github.event_name == 'schedule' && (github.event.schedule == '0 17 * * *' || github.event.schedule == '30 20 * * *' || github.event.schedule == '50 23 * * *')) || inputs.mode == 'keeper'
+        run: |
+          python - <<'PY'
+          import time
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          tz = ZoneInfo("America/Edmonton")
+          now = datetime.now(tz)
+          target = now.replace(hour=23, minute=20, second=0, microsecond=0)
+          wait = (target - now).total_seconds()
+          if 0 < wait <= 5 * 3600 + 30 * 60:
+              print(f"keeper: started {now:%H:%M} Alberta, waiting {wait / 60:.0f} min until 23:20")
+              time.sleep(wait)
+          else:
+              print(f"keeper: started {now:%H:%M} Alberta, outside the waiting range; running now")
+          PY
+
       - name: Live nightly
         if: github.event_name == 'schedule' || inputs.mode != 'check'
         env:
