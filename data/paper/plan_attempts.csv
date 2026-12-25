@@ -23,3 +23,4 @@ run_ts,target,status,reason
 2026-12-24 07:56:43,2026-12-25,refused,only 7 h of D-1 prices (last 2026-12-24 06:00:00)
 2026-12-24 20:29:34,2026-12-25,frozen,
 2026-12-25 03:49:06,2026-12-26,refused,only 3 h of D-1 prices (last 2026-12-25 02:00:00)
+2026-12-25 06:25:11,2026-12-26,refused,only 3 h of D-1 prices (last 2026-12-25 02:00:00)
