@@ -105,7 +105,7 @@ def log(msg: str) -> None:
         _LOG_FH.flush()
 
 
-def retry(fn, tries=3, wait=15, what=""):
+def retry(fn, tries=5, wait=20, what=""):     # AESO sometimes drops connections for a minute or two
     for k in range(tries):
         try:
             return fn()
