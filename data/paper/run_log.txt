@@ -697,3 +697,20 @@ fixed_clock       5        -92.30  -0.0263
   switch - D = 0.0 [90% CI nan, nan]
 [2026-12-26 23:28:08 MT] plan 2026-12-27: already frozen, not touched
 [2026-12-26 23:28:08 MT] daily done in 1s; failures: none
+[2026-12-27 05:54:48 MT] === paper_trade daily   
+[2026-12-27 05:54:48 MT] prices: appended 24 h, 2026-12-26 .. 2026-12-26 23:00:00
+[2026-12-27 05:54:48 MT] prices: last complete day 2026-12-26; partial hours after it: 5
+[2026-12-27 05:54:49 MT] AESO forecasts: appended 24 h up to 2026-12-26 23:00:00
+[2026-12-27 05:54:50 MT] weather: 5040 rows fetched (2026-12-25 .. 2026-12-29 UTC), store up to 2026-12-29 23:00:00
+[2026-12-27 05:54:50 MT] settle 2026-12-26: D_weather 258, F18 189, switch 258, fixed_clock 109, perfect 745  (decision D_weather)
+[2026-12-27 05:54:50 MT] shadow 2026-12-26: calm_h4 198, calm_h10 118, intraday_ew 258  (D_weather 258)
+[2026-12-27 05:54:50 MT] running summary:
+   strategy  n_days  total_profit  capture
+  D_weather       6       1085.70   0.2549
+        F18       6       1147.86   0.2695
+     switch       6       1085.70   0.2549
+fixed_clock       6         16.26   0.0038
+    perfect       6       4259.63   1.0000
+  switch - D = 0.0 [90% CI nan, nan]
+[2026-12-27 05:54:51 MT] plan 2026-12-28: REFUSED, only 5 h of D-1 prices (last 2026-12-27 04:00:00)
+[2026-12-27 05:54:51 MT] daily done in 3s; failures: ['plan_refused']
