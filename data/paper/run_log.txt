@@ -978,3 +978,24 @@ fixed_clock      10         92.19   0.0189
   switch - D = 0.0 [90% CI 0.0, 0.0]
 [2026-12-31 16:33:33 MT] plan 2027-01-01: REFUSED, only 16 h of D-1 prices (last 2026-12-31 15:00:00)
 [2026-12-31 16:33:33 MT] daily done in 2s; failures: ['plan_refused']
+[2026-12-31 23:20:01 MT] === paper_trade daily   
+[2026-12-31 23:20:02 MT] prices: nothing new to append
+[2026-12-31 23:20:02 MT] prices: last complete day 2026-12-30; partial hours after it: 23
+[2026-12-31 23:20:02 MT] AESO forecasts: nothing new to append
+[2026-12-31 23:20:03 MT] weather: 4032 rows fetched (2026-12-30 .. 2027-01-02 UTC), store up to 2027-01-02 23:00:00
+[2026-12-31 23:20:03 MT] settle: nothing new
+[2026-12-31 23:20:03 MT] running summary:
+   strategy  n_days  total_profit  capture
+  D_weather      10        999.34   0.2051
+        F18      10       1243.28   0.2552
+     switch      10        999.34   0.2051
+fixed_clock      10         92.19   0.0189
+    perfect      10       4871.31   1.0000
+  switch - D = 0.0 [90% CI 0.0, 0.0]
+[2026-12-31 23:20:04 MT] history: added 1 day(s) 2026-12-31 .. 2026-12-31 (1 frozen, 0 retro)
+[2026-12-31 23:20:05 MT]   trained lgbm_old 2027-01 in 1.6s
+[2026-12-31 23:20:06 MT]   trained lgbm_weather 2027-01 in 0.7s
+[2026-12-31 23:20:06 MT]   trained spike_lr 2027-01 in 0.0s
+[2026-12-31 23:20:07 MT]   trained kappa 2027-01 in 0.9s
+[2026-12-31 23:20:07 MT] plan 2027-01-01: FROZEN  p_weather=0.047 -> D_weather; forecast mean 27.0 max 39.2; imputed D-1 hours [23]; 5s
+[2026-12-31 23:20:07 MT] daily done in 6s; failures: none
