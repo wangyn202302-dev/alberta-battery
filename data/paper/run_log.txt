@@ -1069,3 +1069,19 @@ fixed_clock      11        -46.90  -0.0093
 [2027-01-01 23:20:09 MT]   trained kappa 2027-01 in 0.9s
 [2027-01-01 23:20:09 MT] plan 2027-01-02: FROZEN  p_weather=0.033 -> D_weather; forecast mean 32.6 max 44.4; imputed D-1 hours [23]; 5s
 [2027-01-01 23:20:09 MT] daily done in 7s; failures: none
+[2027-01-01 23:29:10 MT] === paper_trade daily   
+[2027-01-01 23:29:10 MT] prices: nothing new to append
+[2027-01-01 23:29:10 MT] prices: last complete day 2026-12-31; partial hours after it: 23
+[2027-01-01 23:29:11 MT] AESO forecasts: nothing new to append
+[2027-01-01 23:29:11 MT] weather: 4032 rows fetched (2026-12-31 .. 2027-01-03 UTC), store up to 2027-01-03 23:00:00
+[2027-01-01 23:29:11 MT] settle: nothing new
+[2027-01-01 23:29:11 MT] running summary:
+   strategy  n_days  total_profit  capture
+  D_weather      11        863.66   0.1713
+        F18      11       1171.67   0.2323
+     switch      11        863.66   0.1713
+fixed_clock      11        -46.90  -0.0093
+    perfect      11       5043.03   1.0000
+  switch - D = 0.0 [90% CI 0.0, 0.0]
+[2027-01-01 23:29:11 MT] plan 2027-01-02: already frozen, not touched
+[2027-01-01 23:29:11 MT] daily done in 1s; failures: none

@@ -54,3 +54,4 @@ run_ts,target,status,reason
 2027-01-01 07:48:23,2027-01-02,refused,only 7 h of D-1 prices (last 2027-01-01 06:00:00)
 2027-01-01 16:38:17,2027-01-02,refused,only 16 h of D-1 prices (last 2027-01-01 15:00:00)
 2027-01-01 23:20:04,2027-01-02,frozen,
+2027-01-01 23:29:11,2027-01-02,exists,
